@@ -1,10 +1,24 @@
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
 const port = 3000; // This must match your Nginx proxy_pass port
 
 const server = http.createServer((req, res) => {
-  res.statusCode = 200;
-  res.setHeader('Content-Type', 'text/html');
-  res.end('<h1>Hello from Node.js!</h1>');
+  const filePath = path.join(__dirname, 'index.html');
+
+  fs.readFile(filePath, (err, content) => {
+    if (err) {
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'text/plain');
+      res.end('Error loading index.html');
+      return;
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html');
+    res.end(content);
+  });
 });
 
 server.listen(port, () => {
