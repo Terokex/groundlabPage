@@ -7,14 +7,16 @@
     <title>groundlab</title>
     <style>
         :root {
-            --bg: #0b0f17;
-            --surface: #131a26;
-            --surface-hover: #1a2435;
-            --border: #243044;
-            --border-hover: #3b82f6;
+            --bg: #080c14;
+            --surface: rgba(17, 24, 39, 0.78);
+            --card: #141c2b;
+            --card-hover: #1b263b;
+            --border: rgba(148, 163, 184, 0.14);
+            --border-hover: rgba(56, 189, 248, 0.5);
             --text: #f1f5f9;
             --muted: #94a3b8;
             --accent: #38bdf8;
+            --live: #22c55e;
         }
 
         * {
@@ -28,23 +30,41 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 24px;
+            padding: 28px 20px;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg);
-            background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12), transparent 55%);
+            background-image:
+                radial-gradient(circle at 25% 15%, rgba(56, 189, 248, 0.13), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.1), transparent 45%),
+                radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
             color: var(--text);
             line-height: 1.5;
         }
 
-        .container {
+        .dashboard {
             width: 100%;
-            max-width: 520px;
-            background: rgba(19, 26, 38, 0.8);
-            backdrop-filter: blur(12px);
+            max-width: 880px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 280px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--surface);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 36px 28px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            border-radius: 18px;
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        /* Main Portal Card */
+        .main-panel {
+            padding: 34px 30px;
         }
 
         header {
@@ -52,8 +72,10 @@
         }
 
         .badge {
-            display: inline-block;
-            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
             font-weight: 600;
             letter-spacing: 0.08em;
             text-transform: uppercase;
@@ -66,9 +88,24 @@
         }
 
         h1 {
-            font-size: 1.75rem;
+            font-size: 1.85rem;
             font-weight: 700;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .section-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
         }
 
         .links-grid {
@@ -80,59 +117,181 @@
         .section-divider {
             height: 1px;
             background: var(--border);
-            margin: 20px 0;
+            margin: 22px 0;
         }
 
         .links-stack {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
 
-        a {
+        .link-card {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 14px 18px;
-            background: var(--surface);
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: 12px;
             color: var(--text);
             text-decoration: none;
             font-weight: 500;
             font-size: 0.95rem;
-            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }
 
-        a::after {
-            content: "→";
+        .link-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .link-icon {
+            width: 18px;
+            height: 18px;
+            color: var(--accent);
+            flex-shrink: 0;
+            opacity: 0.9;
+        }
+
+        .link-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .link-meta {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.2;
+        }
+
+        .link-arrow {
             color: var(--muted);
             font-size: 1rem;
-            transition: transform 0.15s ease, color 0.15s ease;
+            flex-shrink: 0;
+            transition: transform 0.16s ease, color 0.16s ease;
         }
 
-        a:hover {
-            background: var(--surface-hover);
+        .link-card:hover {
+            background: var(--card-hover);
             border-color: var(--border-hover);
             transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
         }
 
-        a:hover::after {
+        .link-card:hover .link-arrow {
             color: var(--accent);
             transform: translateX(3px);
         }
 
-        a:focus-visible {
+        .link-card:focus-visible {
             outline: 2px solid var(--accent);
             outline-offset: 2px;
         }
 
-        @media (max-width: 480px) {
-            .container {
-                padding: 28px 20px;
+        /* Side Camera Rail */
+        .cameras-panel {
+            padding: 16px;
+        }
+
+        .cameras-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding: 0 2px;
+        }
+
+        .cameras-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--live);
+            box-shadow: 0 0 8px var(--live);
+            animation: pulse 2.2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+
+        .cameras-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .camera-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color 0.16s ease;
+        }
+
+        .camera-card:hover {
+            border-color: rgba(148, 163, 184, 0.35);
+        }
+
+        .camera-name {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text);
+            background: rgba(8, 12, 20, 0.45);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .camera-frame {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: 0;
+            background: #000;
+        }
+
+        /* Tablet / Small Desktop: keep cameras compact in a row below */
+        @media (max-width: 780px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                max-width: 560px;
             }
 
-            .links-grid {
+            .cameras-list {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+            }
+        }
+
+        /* Mobile */
+        @media (max-width: 540px) {
+            .main-panel {
+                padding: 24px 20px;
+            }
+
+            .links-grid,
+            .cameras-list {
                 grid-template-columns: 1fr;
             }
         }
@@ -140,31 +299,127 @@
 </head>
 
 <body>
-    <main class="container">
-        <header>
-            <span class="badge">groundlab.space</span>
-            <h1>Hello from groundlab!</h1>
-        </header>
+    <div class="dashboard">
+        <main class="panel main-panel">
+            <header>
+                <span class="badge">groundlab.space</span>
+                <h1>Hello from groundlab!</h1>
+                <p class="subtitle">Quick access to lab services, tools, and spreadsheets.</p>
+            </header>
 
-        <nav class="links-grid" aria-label="Services">
-            <a href="https://cams.groundlab.space">Cameras, Admin only</a>
-            <a href="https://files.groundlab.space/public/share/NfIG3iQ1Cn89K6HucjcFig">Files</a>
-        </nav>
+            <p class="section-label">Services</p>
+            <nav class="links-grid" aria-label="Services">
+                <a class="link-card" href="https://cams.groundlab.space">
+                    <span class="link-left">
+                        <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                            <circle cx="12" cy="13" r="3"/>
+                        </svg>
+                        <span class="link-text">
+                            <span>Cameras</span>
+                            <span class="link-meta">Admin only</span>
+                        </span>
+                    </span>
+                    <span class="link-arrow">→</span>
+                </a>
 
-        <div class="section-divider"></div>
+                <a class="link-card" href="https://files.groundlab.space/public/share/NfIG3iQ1Cn89K6HucjcFig">
+                    <span class="link-left">
+                        <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                        </svg>
+                        <span class="link-text">
+                            <span>Files</span>
+                            <span class="link-meta">Shared storage</span>
+                        </span>
+                    </span>
+                    <span class="link-arrow">→</span>
+                </a>
+            </nav>
 
-        <div class="links-stack">
-            <a
-                href="https://docs.google.com/spreadsheets/d/1Oxk6vz1EwHDvbe5CbyLrEwX2u0do0rQXUoV6jNQ3Pv0/edit?gid=1406766610#gid=1406766610">The
-                LAB portal</a>
-            <a
-                href="https://rtucloud1-my.sharepoint.com/:x:/g/personal/thelab_rtu_lv/IQABqJfOKbwhR7dy_YVy-0xfAcMM8U8gLcJrLL0ClRWBz8s?e=IPKj1A&nav=MTVfezA0MzkzQjNBLUUwNjQtNEM0Qi05RTBELTI0MThCMThCOTQxQn0">LAB
-                Price calculator</a>
-            <iframe src="/go2rtc/stream.html?src=front_door&mode=mse&media=video"
-                style="width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000;"
-                allow="autoplay; fullscreen"></iframe>
-        </div>
-    </main>
+            <div class="section-divider"></div>
+
+            <p class="section-label">Workspace &amp; Tools</p>
+            <div class="links-stack">
+                <a class="link-card" href="https://docs.google.com/spreadsheets/d/1Oxk6vz1EwHDvbe5CbyLrEwX2u0do0rQXUoV6jNQ3Pv0/edit?gid=1406766610#gid=1406766610">
+                    <span class="link-left">
+                        <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="18" height="18" x="3" y="3" rx="2"/>
+                            <path d="M3 9h18"/>
+                            <path d="M9 21V9"/>
+                        </svg>
+                        <span>The LAB portal</span>
+                    </span>
+                    <span class="link-arrow">→</span>
+                </a>
+
+                <a class="link-card" href="https://rtucloud1-my.sharepoint.com/:x:/g/personal/thelab_rtu_lv/IQABqJfOKbwhR7dy_YVy-0xfAcMM8U8gLcJrLL0ClRWBz8s?e=IPKj1A&nav=MTVfezA0MzkzQjNBLUUwNjQtNEM0Qi05RTBELTI0MThCMThCOTQxQn0">
+                    <span class="link-left">
+                        <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="16" height="20" x="4" y="2" rx="2"/>
+                            <line x1="8" x2="16" y1="6" y2="6"/>
+                            <line x1="16" x2="16" y1="14" y2="18"/>
+                            <path d="M16 10h.01"/>
+                            <path d="M12 10h.01"/>
+                            <path d="M8 10h.01"/>
+                            <path d="M12 14h.01"/>
+                            <path d="M8 14h.01"/>
+                            <path d="M12 18h.01"/>
+                            <path d="M8 18h.01"/>
+                        </svg>
+                        <span>LAB Price calculator</span>
+                    </span>
+                    <span class="link-arrow">→</span>
+                </a>
+            </div>
+        </main>
+
+        <!-- Side rail for 3 compact named livestreams -->
+        <aside class="panel cameras-panel" aria-label="Live camera feeds">
+            <div class="cameras-header">
+                <span class="cameras-title">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    Live Feeds
+                </span>
+            </div>
+
+            <div class="cameras-list">
+                <!-- Replace src=... with your exact go2rtc stream names -->
+                <div class="camera-card">
+                    <div class="camera-name">Front Door</div>
+                    <iframe
+                        class="camera-frame"
+                        src="/go2rtc/stream.html?src=front_door&mode=mse&media=video"
+                        title="Front Door live feed"
+                        loading="lazy"
+                        allow="autoplay; fullscreen"
+                    ></iframe>
+                </div>
+
+                <div class="camera-card">
+                    <div class="camera-name">Camera 2</div>
+                    <iframe
+                        class="camera-frame"
+                        src="/go2rtc/stream.html?src=camera_2&mode=mse&media=video"
+                        title="Camera 2 live feed"
+                        loading="lazy"
+                        allow="autoplay; fullscreen"
+                    ></iframe>
+                </div>
+
+                <div class="camera-card">
+                    <div class="camera-name">Camera 3</div>
+                    <iframe
+                        class="camera-frame"
+                        src="/go2rtc/stream.html?src=camera_3&mode=mse&media=video"
+                        title="Camera 3 live feed"
+                        loading="lazy"
+                        allow="autoplay; fullscreen"
+                    ></iframe>
+                </div>
+            </div>
+        </aside>
+    </div>
 </body>
 
 </html>
