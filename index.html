@@ -1,160 +1,170 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>groundlab</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --surface: #131a26;
-      --surface-hover: #1a2435;
-      --border: #243044;
-      --border-hover: #3b82f6;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>groundlab</title>
+    <style>
+        :root {
+            --bg: #0b0f17;
+            --surface: #131a26;
+            --surface-hover: #1a2435;
+            --border: #243044;
+            --border-hover: #3b82f6;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
-      background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12), transparent 55%);
-      color: var(--text);
-      line-height: 1.5;
-    }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12), transparent 55%);
+            color: var(--text);
+            line-height: 1.5;
+        }
 
-    .container {
-      width: 100%;
-      max-width: 520px;
-      background: rgba(19, 26, 38, 0.8);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 36px 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
+        .container {
+            width: 100%;
+            max-width: 520px;
+            background: rgba(19, 26, 38, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
 
-    header {
-      margin-bottom: 28px;
-    }
+        header {
+            margin-bottom: 28px;
+        }
 
-    .badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-    }
+        .badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
 
-    h1 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
 
-    .links-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
 
-    .section-divider {
-      height: 1px;
-      background: var(--border);
-      margin: 20px 0;
-    }
+        .section-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 20px 0;
+        }
 
-    .links-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+        .links-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-    a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      text-decoration: none;
-      font-weight: 500;
-      font-size: 0.95rem;
-      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-    }
+        a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
 
-    a::after {
-      content: "→";
-      color: var(--muted);
-      font-size: 1rem;
-      transition: transform 0.15s ease, color 0.15s ease;
-    }
+        a::after {
+            content: "→";
+            color: var(--muted);
+            font-size: 1rem;
+            transition: transform 0.15s ease, color 0.15s ease;
+        }
 
-    a:hover {
-      background: var(--surface-hover);
-      border-color: var(--border-hover);
-      transform: translateY(-2px);
-    }
+        a:hover {
+            background: var(--surface-hover);
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+        }
 
-    a:hover::after {
-      color: var(--accent);
-      transform: translateX(3px);
-    }
+        a:hover::after {
+            color: var(--accent);
+            transform: translateX(3px);
+        }
 
-    a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
+        a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
 
-    @media (max-width: 480px) {
-      .container {
-        padding: 28px 20px;
-      }
+        @media (max-width: 480px) {
+            .container {
+                padding: 28px 20px;
+            }
 
-      .links-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+            .links-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
+
 <body>
-  <main class="container">
-    <header>
-      <span class="badge">groundlab.space</span>
-      <h1>Hello from groundlab!</h1>
-    </header>
+    <main class="container">
+        <header>
+            <span class="badge">groundlab.space</span>
+            <h1>Hello from groundlab!</h1>
+        </header>
 
-    <nav class="links-grid" aria-label="Services">
-      <a href="https://cams.groundlab.space">Cameras</a>
-      <a href="https://files.groundlab.space/public/share/NfIG3iQ1Cn89K6HucjcFig">Files</a>
-    </nav>
+        <nav class="links-grid" aria-label="Services">
+            <a href="https://cams.groundlab.space">Cameras, Admin only</a>
+            <a href="https://files.groundlab.space/public/share/NfIG3iQ1Cn89K6HucjcFig">Files</a>
+        </nav>
 
-    <div class="section-divider"></div>
+        <div class="section-divider"></div>
 
-    <div class="links-stack">
-      <a href="https://docs.google.com/spreadsheets/d/1Oxk6vz1EwHDvbe5CbyLrEwX2u0do0rQXUoV6jNQ3Pv0/edit?gid=1406766610#gid=1406766610">The LAB portal</a>
-      <a href="https://rtucloud1-my.sharepoint.com/:x:/g/personal/thelab_rtu_lv/IQABqJfOKbwhR7dy_YVy-0xfAcMM8U8gLcJrLL0ClRWBz8s?e=IPKj1A&nav=MTVfezA0MzkzQjNBLUUwNjQtNEM0Qi05RTBELTI0MThCMThCOTQxQn0">LAB Price calculator</a>
-    </div>
-  </main>
+        <div class="links-stack">
+            <a
+                href="https://docs.google.com/spreadsheets/d/1Oxk6vz1EwHDvbe5CbyLrEwX2u0do0rQXUoV6jNQ3Pv0/edit?gid=1406766610#gid=1406766610">The
+                LAB portal</a>
+            <a
+                href="https://rtucloud1-my.sharepoint.com/:x:/g/personal/thelab_rtu_lv/IQABqJfOKbwhR7dy_YVy-0xfAcMM8U8gLcJrLL0ClRWBz8s?e=IPKj1A&nav=MTVfezA0MzkzQjNBLUUwNjQtNEM0Qi05RTBELTI0MThCMThCOTQxQn0">LAB
+                Price calculator</a>
+            <iframe src="/go2rtc/stream.html?src=front_door&mode=mse&media=video"
+                style="width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000;"
+                allow="autoplay; fullscreen"></iframe>
+        </div>
+    </main>
 </body>
+
 </html>
