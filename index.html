@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GroundLAB · RTU Innovations</title>
+  <title>Groundlab</title>
   <script>
     (function () {
       try {
@@ -14,161 +14,116 @@
   </script>
 </head>
 <body class="dashboard-body">
-  <div class="w-full max-w-[1380px] mx-auto px-3 py-3 sm:px-5 sm:py-4 lg:h-dvh lg:py-5 flex flex-col min-h-0">
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-4 xl:gap-5 lg:flex-1 lg:min-h-0">
+  <div class="w-full max-w-[1400px] mx-auto p-2.5 sm:p-3.5 lg:h-dvh flex flex-col min-h-0">
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-3 lg:flex-1 lg:min-h-0">
 
-      <!-- Left Column: Info, Live Status, Offers, Quick Links, Footer -->
-      <main class="rtu-panel chamfer-panel-corner rounded-xl p-4 sm:p-6 flex flex-col justify-between min-h-0 lg:h-full">
-        <div class="flex flex-col gap-3.5 sm:gap-4 min-h-0 lg:flex-1">
-          <!-- Top Header & Live Status -->
-          <header class="flex flex-col gap-2.5 shrink-0">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Left Column: Hero Open/Closed Title, Offers, Links, Month Availability Calendar -->
+      <main class="rtu-panel chamfer-panel-corner rounded-xl p-3.5 sm:p-4 flex flex-col gap-2.5 min-h-0 lg:h-full">
+
+        <!-- Hero Status Header -->
+        <header class="flex items-start justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <p id="status-prefix" class="text-xs sm:text-sm font-bold tracking-wide text-[var(--muted)]">
+              Groundlab is currently...
+            </p>
+            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <div class="flex items-center gap-2">
-                <span id="site-badge" class="chamfer-badge inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] bg-[var(--ink)] text-[var(--surface)]">
-                  groundlab.space
-                </span>
-                <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
-                  RTU Innovations
-                </span>
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-[var(--muted)] shrink-0"></span>
+                <h1 id="status-headline" class="text-3xl sm:text-4xl xl:text-[2.5rem] font-black tracking-tight leading-none uppercase">
+                  ...
+                </h1>
               </div>
-
-              <!-- Live Open/Closed Interactive Pill -->
-              <button
-                id="status-pill"
-                type="button"
-                class="chamfer-pill inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer bg-[var(--surface-alt)] border-[var(--border)] hover:border-[var(--accent)]"
-                title="View today and this week's hours"
-              >
-                <span id="status-dot" class="w-2 h-2 rounded-full bg-[var(--muted)] shrink-0"></span>
-                <span id="status-label" class="font-bold tracking-wide uppercase">Checking...</span>
-                <span id="status-detail" class="text-[var(--muted)] font-medium hidden sm:inline"></span>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] border-l border-[var(--border)] pl-2">
-                  Week
-                </span>
-              </button>
+              <span id="status-context" class="text-xs sm:text-sm font-semibold text-[var(--ink)]"></span>
             </div>
-
-            <div>
-              <h1 id="site-title" class="text-2xl sm:text-[1.75rem] xl:text-[2rem] font-extrabold tracking-tight leading-tight">
-                Hello from GroundLAB!
-              </h1>
-              <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-[13px] text-[var(--muted)]">
-                <span id="regular-hours-line">Working hours: Mon–Fri, 14:30–18:30</span>
-                <span class="hidden sm:inline text-[var(--border)]">|</span>
-                <span id="status-mobile-detail" class="sm:hidden font-medium text-[var(--ink)]"></span>
-                <span id="riga-clock" class="font-mono text-xs text-[var(--muted)]"></span>
-              </div>
-            </div>
-
-            <!-- Optional Staff Announcement Banner -->
-            <div
-              id="announcement-banner"
-              class="hidden border-l-4 border-[var(--accent)] bg-[var(--accent-tint)] px-3 py-2 rounded-r-lg text-xs sm:text-[13px] font-medium text-[var(--ink)]"
-              role="status"
-            ></div>
-          </header>
-
-          <!-- What GroundLAB Offers -->
-          <section class="shrink-0" aria-label="Capabilities">
-            <div class="flex items-center justify-between mb-1.5">
-              <h2 class="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--muted)]">
-                We offer
-              </h2>
-            </div>
-            <div id="offers-list" class="flex flex-wrap gap-1.5"></div>
-          </section>
-
-          <div class="h-px bg-[var(--border)] shrink-0"></div>
-
-          <!-- Dynamic Link Groups -->
-          <section id="links-container" class="flex flex-col gap-3.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto thin-scroll pr-0.5 justify-center" aria-label="GroundLAB links">
-          </section>
-        </div>
-
-        <!-- Compact Footer Row -->
-        <footer class="pt-3 mt-3 border-t border-[var(--border)] flex items-center justify-between gap-2 text-xs text-[var(--muted)] shrink-0">
-          <div class="flex items-center gap-3">
-            <button
-              id="open-hours-btn"
-              type="button"
-              class="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-            >
-              <span id="calendar-icon-slot"></span>
-              <span>This week's hours</span>
-            </button>
+            <p id="regular-hours-line" class="mt-1 text-[11px] sm:text-xs text-[var(--muted)]"></p>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button
               id="theme-toggle-btn"
               type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] text-[var(--ink)] font-medium transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-semibold text-[var(--ink)] transition-colors cursor-pointer"
               aria-label="Toggle color theme"
             >
               <span id="theme-toggle-icon"></span>
               <span id="theme-toggle-text">Dark</span>
             </button>
-
             <a
               href="/admin"
-              class="inline-flex items-center px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] text-[var(--muted)] hover:text-[var(--accent)] font-medium transition-colors"
+              class="inline-flex items-center px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
             >
-              Staff / Admin
+              Admin
             </a>
           </div>
-        </footer>
+        </header>
+
+        <!-- Optional Staff Announcement Banner -->
+        <div
+          id="announcement-banner"
+          class="hidden border-l-4 border-[var(--accent)] bg-[var(--accent-tint)] px-2.5 py-1.5 rounded-r text-xs font-medium text-[var(--ink)] shrink-0"
+          role="status"
+        ></div>
+
+        <!-- Compact Capabilities Line -->
+        <p id="offers-line" class="shrink-0 px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-alt)] text-[11px] sm:text-xs text-[var(--ink)] leading-snug"></p>
+
+        <!-- Dynamic Quick Links -->
+        <section id="links-container" class="flex flex-col gap-2 shrink-0" aria-label="GroundLAB links"></section>
+
+        <!-- Month-Wide Availability Calendar -->
+        <section class="flex-1 min-h-0 flex flex-col border border-[var(--border)] rounded-lg bg-[var(--card)] p-2.5" aria-label="Monthly availability calendar">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
+            <div class="flex items-center gap-2.5">
+              <h2 id="calendar-month-label" class="text-xs sm:text-sm font-extrabold tracking-tight text-[var(--ink)]">
+                Availability
+              </h2>
+              <div class="flex items-center gap-2 text-[10px] font-semibold text-[var(--muted)]">
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-xs bg-[var(--open-ink)]"></span>Open
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-xs bg-[var(--accent)]"></span>Exception
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button
+                id="cal-prev-btn"
+                type="button"
+                class="px-2 py-0.5 text-xs font-bold rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
+                aria-label="Previous month"
+              >&lsaquo;</button>
+              <button
+                id="cal-today-btn"
+                type="button"
+                class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
+              >Today</button>
+              <button
+                id="cal-next-btn"
+                type="button"
+                class="px-2 py-0.5 text-xs font-bold rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
+                aria-label="Next month"
+              >&rsaquo;</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] text-center mb-1 shrink-0">
+            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          </div>
+
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 lg:flex-1 lg:min-h-0"></div>
+
+          <div id="calendar-selected-detail" class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px] sm:text-xs font-medium text-[var(--muted)] truncate shrink-0"></div>
+        </section>
+
       </main>
 
       <!-- Right Column: Live 3D Printer Camera Feeds -->
-      <aside class="rtu-panel chamfer-panel-corner rounded-xl p-3.5 sm:p-4 flex flex-col min-h-0 lg:h-full" aria-label="Live camera feeds">
-        <div class="flex items-center justify-between mb-2.5 px-0.5 shrink-0">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[var(--open-ink)] status-dot-live"></span>
-            <h2 class="text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]">
-              Live Printer Feeds
-            </h2>
-          </div>
-          <span id="camera-count" class="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider">
-            3 feeds
-          </span>
-        </div>
-
-        <div id="cameras-list" class="grid gap-2.5 lg:flex-1 lg:min-h-0"></div>
+      <aside class="rtu-panel chamfer-panel-corner rounded-xl p-2.5 sm:p-3 flex flex-col min-h-0 lg:h-full" aria-label="Live camera feeds">
+        <div id="cameras-list" class="grid gap-2 lg:flex-1 lg:min-h-0"></div>
       </aside>
 
-    </div>
-  </div>
-
-  <!-- Today & This Week Hours Modal -->
-  <div
-    id="hours-modal"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="hours-modal-title"
-  >
-    <div class="rtu-panel chamfer-panel-corner rounded-xl w-full max-w-lg p-5 sm:p-6 shadow-2xl">
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
-            Schedule &amp; Exceptions
-          </span>
-          <h2 id="hours-modal-title" class="text-lg font-extrabold tracking-tight mt-0.5">
-            Today &amp; This Week
-          </h2>
-        </div>
-        <button
-          id="hours-modal-close"
-          type="button"
-          class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider border border-[var(--border)] rounded-md hover:border-[var(--accent)] cursor-pointer"
-        >
-          Close
-        </button>
-      </div>
-
-      <div id="hours-modal-summary" class="mb-4 p-3 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs sm:text-sm"></div>
-      <div id="hours-modal-week" class="flex flex-col gap-1.5"></div>
-      <p id="hours-modal-tz" class="mt-3 text-[11px] text-[var(--muted)]"></p>
     </div>
   </div>
 
@@ -191,30 +146,22 @@
             id="camera-modal-prev"
             type="button"
             class="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
-          >
-            Prev
-          </button>
+          >Prev</button>
           <button
             id="camera-modal-next"
             type="button"
             class="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
-          >
-            Next
-          </button>
+          >Next</button>
           <button
             id="camera-modal-reload"
             type="button"
             class="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
-          >
-            Reload
-          </button>
+          >Reload</button>
           <button
             id="camera-modal-close"
             type="button"
             class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-ink)] rounded hover:bg-[var(--accent-hover)] cursor-pointer"
-          >
-            Close
-          </button>
+          >Close</button>
         </div>
       </div>
       <div class="w-full aspect-video bg-black">

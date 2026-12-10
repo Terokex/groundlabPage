@@ -5,6 +5,7 @@ const { loadEnv } = require('./lib/env');
 const store = require('./lib/store');
 const {
   computeStatus,
+  computeMonthCalendar,
   getDateParts,
   getLatvianHolidays,
   endOfTodayRigaIso,
@@ -126,6 +127,204 @@ function serveStaticFile(res, distDir, reqPath) {
   });
 }
 
+async function handleApiRequest(req, res) {
+  store.ensureDataFile();
+  const urlObj = new URL(req.url || '/', 'http://localhost');
+  const pathname = decodeURIComponent(urlObj.pathname);
+  const method = (req.method || 'GET').toUpperCase();
+
+  if (pathname === '/api/status' && method === 'GET') {
+    const config = store.readConfig();
+    const now = new Date();
+    const parts = getDateParts(now, config.timezone || 'Europe/Riga');
+    sendJson(res, 200, {
+      status: computeStatus(config, now),
+      calendar: computeMonthCalendar(config, parts.year, parts.month, now),
+      site: config.site,
+      linkGroups: config.linkGroups,
+      cameras: config.cameras,
+    });
+    return true;
+  }
+
+  if (pathname === '/api/calendar' && method === 'GET') {
+    const config = store.readConfig();
+    const now = new Date();
+    const parts = getDateParts(now, config.timezone || 'Europe/Riga');
+    const monthParam = urlObj.searchParams.get('month');
+    let year = parts.year;
+    let month = parts.month;
+    if (monthParam !== null && monthParam !== '') {
+      const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthParam.trim());
+      if (!match) {
+        sendJson(res, 400, { error: 'Invalid month parameter. Expected YYYY-MM.' });
+        return true;
+      }
+      year = Number(match[1]);
+      month = Number(match[2]);
+    }
+    sendJson(res, 200, computeMonthCalendar(config, year, month, now));
+    return true;
+  }
+
+  if (pathname === '/api/auth/me' && method === 'GET') {
+    sendJson(res, 200, {
+      authenticated: auth.verifySession(req),
+      configured: auth.isConfigured(),
+    });
+    return true;
+  }
+
+  if (pathname === '/api/auth/login' && method === 'POST') {
+    const limit = auth.checkRateLimit(req);
+    if (!limit.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: `Too many login attempts. Try again in ${limit.retryAfterSec}s.` },
+        { 'Retry-After': String(limit.retryAfterSec) }
+      );
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const result = auth.verifyPassword(body.password);
+    if (result.unconfigured) {
+      sendJson(res, 503, {
+        error: 'ADMIN_PASSWORD is not configured in .env on the server.',
+      });
+      return true;
+    }
+    if (!result.ok) {
+      auth.recordFailedLogin(limit.ip);
+      sendJson(res, 401, { error: 'Incorrect password.' });
+      return true;
+    }
+    auth.clearFailedLogins(limit.ip);
+    sendJson(
+      res,
+      200,
+      { ok: true },
+      { 'Set-Cookie': auth.createSessionCookie(req) }
+    );
+    return true;
+  }
+
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    sendJson(
+      res,
+      200,
+      { ok: true },
+      { 'Set-Cookie': auth.clearSessionCookie(req) }
+    );
+    return true;
+  }
+
+  if (pathname.startsWith('/api/admin/')) {
+    if (!auth.verifySession(req)) {
+      sendJson(res, 401, { error: 'Unauthorized' });
+      return true;
+    }
+
+    if (pathname === '/api/admin/config' && method === 'GET') {
+      const config = store.readConfig();
+      sendJson(res, 200, {
+        config,
+        status: computeStatus(config),
+      });
+      return true;
+    }
+
+    if (pathname === '/api/admin/config' && method === 'PUT') {
+      const body = await readJsonBody(req);
+      const payload = body && body.config ? body.config : body;
+      const saved = store.writeConfig(payload);
+      sendJson(res, 200, {
+        config: saved,
+        status: computeStatus(saved),
+      });
+      return true;
+    }
+
+    if (pathname === '/api/admin/override' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const mode = body.mode;
+      if (!['auto', 'open', 'closed'].includes(mode)) {
+        sendJson(res, 400, { error: 'Invalid override mode' });
+        return true;
+      }
+      const config = store.readConfig();
+      const untilEndOfDay = Boolean(body.untilEndOfDay);
+      config.override = {
+        mode,
+        reason: mode === 'auto' ? '' : String(body.reason || '').trim().slice(0, 200),
+        expiresAt:
+          mode !== 'auto' && untilEndOfDay
+            ? endOfTodayRigaIso(new Date(), config.timezone)
+            : null,
+      };
+      const saved = store.writeConfig(config);
+      sendJson(res, 200, {
+        config: saved,
+        status: computeStatus(saved),
+      });
+      return true;
+    }
+
+    if (pathname === '/api/admin/holidays' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const config = store.readConfig();
+      const currentYear = getDateParts(new Date(), config.timezone).year;
+      const year = body.year ? Number(body.year) : currentYear;
+      if (!Number.isInteger(year) || year < 2020 || year > 2100) {
+        sendJson(res, 400, { error: 'Invalid year' });
+        return true;
+      }
+
+      const holidays = getLatvianHolidays(year);
+      const existing = Array.isArray(config.exceptions) ? config.exceptions : [];
+      let addedCount = 0;
+
+      for (const holiday of holidays) {
+        const alreadyCovered = existing.some(
+          (exc) => exc.startDate <= holiday.date && holiday.date <= exc.endDate
+        );
+        if (!alreadyCovered) {
+          existing.push({
+            id: `lv_${holiday.date}`,
+            startDate: holiday.date,
+            endDate: holiday.date,
+            type: 'closed',
+            start: '14:30',
+            end: '18:30',
+            reason: holiday.reason,
+          });
+          addedCount += 1;
+        }
+      }
+
+      config.exceptions = existing;
+      const saved = store.writeConfig(config);
+      sendJson(res, 200, {
+        addedCount,
+        year,
+        config: saved,
+        status: computeStatus(saved),
+      });
+      return true;
+    }
+
+    sendJson(res, 404, { error: 'Unknown admin endpoint' });
+    return true;
+  }
+
+  if (pathname.startsWith('/api/')) {
+    sendJson(res, 404, { error: 'Unknown API endpoint' });
+    return true;
+  }
+
+  return false;
+}
+
 function createAppServer(options = {}) {
   const distDir = options.distDir || path.join(__dirname, 'dist');
   store.ensureDataFile();
@@ -136,154 +335,8 @@ function createAppServer(options = {}) {
       const pathname = decodeURIComponent(urlObj.pathname);
       const method = (req.method || 'GET').toUpperCase();
 
-      if (pathname === '/api/status' && method === 'GET') {
-        const config = store.readConfig();
-        return sendJson(res, 200, {
-          status: computeStatus(config),
-          site: config.site,
-          linkGroups: config.linkGroups,
-          cameras: config.cameras,
-        });
-      }
-
-      if (pathname === '/api/auth/me' && method === 'GET') {
-        return sendJson(res, 200, {
-          authenticated: auth.verifySession(req),
-          configured: auth.isConfigured(),
-        });
-      }
-
-      if (pathname === '/api/auth/login' && method === 'POST') {
-        const limit = auth.checkRateLimit(req);
-        if (!limit.allowed) {
-          return sendJson(
-            res,
-            429,
-            { error: `Too many login attempts. Try again in ${limit.retryAfterSec}s.` },
-            { 'Retry-After': String(limit.retryAfterSec) }
-          );
-        }
-        const body = await readJsonBody(req);
-        const result = auth.verifyPassword(body.password);
-        if (result.unconfigured) {
-          return sendJson(res, 503, {
-            error: 'ADMIN_PASSWORD is not configured in .env on the server.',
-          });
-        }
-        if (!result.ok) {
-          auth.recordFailedLogin(limit.ip);
-          return sendJson(res, 401, { error: 'Incorrect password.' });
-        }
-        auth.clearFailedLogins(limit.ip);
-        return sendJson(
-          res,
-          200,
-          { ok: true },
-          { 'Set-Cookie': auth.createSessionCookie(req) }
-        );
-      }
-
-      if (pathname === '/api/auth/logout' && method === 'POST') {
-        return sendJson(
-          res,
-          200,
-          { ok: true },
-          { 'Set-Cookie': auth.clearSessionCookie(req) }
-        );
-      }
-
-      if (pathname.startsWith('/api/admin/')) {
-        if (!auth.verifySession(req)) {
-          return sendJson(res, 401, { error: 'Unauthorized' });
-        }
-
-        if (pathname === '/api/admin/config' && method === 'GET') {
-          const config = store.readConfig();
-          return sendJson(res, 200, {
-            config,
-            status: computeStatus(config),
-          });
-        }
-
-        if (pathname === '/api/admin/config' && method === 'PUT') {
-          const body = await readJsonBody(req);
-          const payload = body && body.config ? body.config : body;
-          const saved = store.writeConfig(payload);
-          return sendJson(res, 200, {
-            config: saved,
-            status: computeStatus(saved),
-          });
-        }
-
-        if (pathname === '/api/admin/override' && method === 'POST') {
-          const body = await readJsonBody(req);
-          const mode = body.mode;
-          if (!['auto', 'open', 'closed'].includes(mode)) {
-            return sendJson(res, 400, { error: 'Invalid override mode' });
-          }
-          const config = store.readConfig();
-          const untilEndOfDay = Boolean(body.untilEndOfDay);
-          config.override = {
-            mode,
-            reason: mode === 'auto' ? '' : String(body.reason || '').trim().slice(0, 200),
-            expiresAt:
-              mode !== 'auto' && untilEndOfDay
-                ? endOfTodayRigaIso(new Date(), config.timezone)
-                : null,
-          };
-          const saved = store.writeConfig(config);
-          return sendJson(res, 200, {
-            config: saved,
-            status: computeStatus(saved),
-          });
-        }
-
-        if (pathname === '/api/admin/holidays' && method === 'POST') {
-          const body = await readJsonBody(req);
-          const config = store.readConfig();
-          const currentYear = getDateParts(new Date(), config.timezone).year;
-          const year = body.year ? Number(body.year) : currentYear;
-          if (!Number.isInteger(year) || year < 2020 || year > 2100) {
-            return sendJson(res, 400, { error: 'Invalid year' });
-          }
-
-          const holidays = getLatvianHolidays(year);
-          const existing = Array.isArray(config.exceptions) ? config.exceptions : [];
-          let addedCount = 0;
-
-          for (const holiday of holidays) {
-            const alreadyCovered = existing.some(
-              (exc) => exc.startDate <= holiday.date && holiday.date <= exc.endDate
-            );
-            if (!alreadyCovered) {
-              existing.push({
-                id: `lv_${holiday.date}`,
-                startDate: holiday.date,
-                endDate: holiday.date,
-                type: 'closed',
-                start: '14:30',
-                end: '18:30',
-                reason: holiday.reason,
-              });
-              addedCount += 1;
-            }
-          }
-
-          config.exceptions = existing;
-          const saved = store.writeConfig(config);
-          return sendJson(res, 200, {
-            addedCount,
-            year,
-            config: saved,
-            status: computeStatus(saved),
-          });
-        }
-
-        return sendJson(res, 404, { error: 'Unknown admin endpoint' });
-      }
-
-      if (pathname.startsWith('/api/')) {
-        return sendJson(res, 404, { error: 'Unknown API endpoint' });
+      if (await handleApiRequest(req, res)) {
+        return;
       }
 
       if (method !== 'GET' && method !== 'HEAD') {
@@ -313,4 +366,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createAppServer };
+module.exports = { createAppServer, handleApiRequest };

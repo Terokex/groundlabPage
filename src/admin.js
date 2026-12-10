@@ -57,8 +57,7 @@ const els = {
   addExceptionBtn: document.getElementById('add-exception-btn'),
   exceptionsList: document.getElementById('exceptions-list'),
   weeklyHoursList: document.getElementById('weekly-hours-list'),
-  siteBadgeInput: document.getElementById('site-badge-input'),
-  siteTitleInput: document.getElementById('site-title-input'),
+  siteNameInput: document.getElementById('site-name-input'),
   addOfferBtn: document.getElementById('add-offer-btn'),
   offersEditor: document.getElementById('offers-editor'),
   linkGroupsEditor: document.getElementById('link-groups-editor'),
@@ -499,8 +498,7 @@ function renderAllEditors() {
   renderLiveStatus();
   els.annEnabled.checked = Boolean(stateConfig.announcement.enabled);
   els.annText.value = stateConfig.announcement.text || '';
-  els.siteBadgeInput.value = stateConfig.site.badge || '';
-  els.siteTitleInput.value = stateConfig.site.title || '';
+  els.siteNameInput.value = stateConfig.site.name || 'Groundlab';
   renderExceptions();
   renderWeeklyHours();
   renderOffers();
@@ -693,8 +691,7 @@ els.saveAllBtn.addEventListener('click', async () => {
       enabled: els.annEnabled.checked,
       text: els.annText.value.trim(),
     };
-    stateConfig.site.badge = els.siteBadgeInput.value.trim();
-    stateConfig.site.title = els.siteTitleInput.value.trim();
+    stateConfig.site.name = els.siteNameInput.value.trim() || 'Groundlab';
     stateConfig.site.offers = stateConfig.site.offers.map((s) => s.trim()).filter(Boolean);
 
     const data = await apiJson('/api/admin/config', {

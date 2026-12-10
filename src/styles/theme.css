@@ -70,7 +70,7 @@ body.dashboard-body {
 
 @media (min-width: 1024px) {
   html.dashboard-html,
-  body.dashboard-body {
+  html.dashboard-html body.dashboard-body {
     height: 100dvh;
     overflow: hidden;
   }

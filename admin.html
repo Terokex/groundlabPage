@@ -13,7 +13,7 @@
     })();
   </script>
 </head>
-<body class="dashboard-body min-h-screen">
+<body class="dashboard-body min-h-screen overflow-y-auto">
   <div class="max-w-5xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
 
     <!-- Top Navigation Bar -->
@@ -64,7 +64,7 @@
     <section id="unconfigured-view" class="hidden rtu-panel chamfer-panel-corner rounded-xl p-6 max-w-xl mx-auto">
       <h2 class="text-lg font-extrabold mb-2">Admin Password Not Configured</h2>
       <p class="text-sm text-[var(--muted)] mb-4">
-        To enable the GroundLAB staff panel, create a <code class="px-1.5 py-0.5 rounded bg-[var(--surface-alt)] font-mono text-xs">.env</code> file in the project root with <code class="px-1.5 py-0.5 rounded bg-[var(--surface-alt)] font-mono text-xs">ADMIN_PASSWORD=your-password</code> (see <code class="font-mono text-xs">.env.example</code>) and restart the server.
+        To enable the GroundLAB staff panel, create a <code class="px-1.5 py-0.5 rounded bg-[var(--surface-alt)] font-mono text-xs">.env</code> file in the project root with <code class="px-1.5 py-0.5 rounded bg-[var(--surface-alt)] font-mono text-xs">ADMIN_PASSWORD=your-password</code> (see <code class="font-mono text-xs">.env.example</code>) and refresh this page.
       </p>
     </section>
 
@@ -257,15 +257,11 @@
 
       <!-- 5. Site Info & We Offer -->
       <section class="rtu-panel rounded-xl p-5 sm:p-6">
-        <h2 class="text-base font-extrabold tracking-tight mb-3">Site Copy &amp; Capabilities</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <h2 class="text-base font-extrabold tracking-tight mb-3">Lab Name &amp; Capabilities</h2>
+        <div class="mb-4 max-w-md">
           <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
-            <span>Badge Label</span>
-            <input id="site-badge-input" type="text" maxlength="80" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--ink)]">
-          </label>
-          <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
-            <span>Main Heading</span>
-            <input id="site-title-input" type="text" maxlength="120" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--ink)]">
+            <span>Lab Name (used in "Groundlab is currently...")</span>
+            <input id="site-name-input" type="text" maxlength="60" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] text-sm text-[var(--ink)]">
           </label>
         </div>
 

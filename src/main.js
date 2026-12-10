@@ -3,34 +3,31 @@ import { initTheme } from './lib/theme.js';
 import { createIconSvg } from './lib/icons.js';
 
 let currentData = null;
+let currentCalendar = null;
+let viewedMonthKey = null;
+let selectedDateStr = null;
 let currentCamerasSignature = '';
 let activeModalCameraIndex = -1;
 
 const els = {
-  siteBadge: document.getElementById('site-badge'),
-  siteTitle: document.getElementById('site-title'),
-  regularHoursLine: document.getElementById('regular-hours-line'),
-  rigaClock: document.getElementById('riga-clock'),
-  statusPill: document.getElementById('status-pill'),
+  statusPrefix: document.getElementById('status-prefix'),
   statusDot: document.getElementById('status-dot'),
-  statusLabel: document.getElementById('status-label'),
-  statusDetail: document.getElementById('status-detail'),
-  statusMobileDetail: document.getElementById('status-mobile-detail'),
+  statusHeadline: document.getElementById('status-headline'),
+  statusContext: document.getElementById('status-context'),
+  regularHoursLine: document.getElementById('regular-hours-line'),
   announcementBanner: document.getElementById('announcement-banner'),
-  offersList: document.getElementById('offers-list'),
+  offersLine: document.getElementById('offers-line'),
   linksContainer: document.getElementById('links-container'),
+  calendarMonthLabel: document.getElementById('calendar-month-label'),
+  calendarGrid: document.getElementById('calendar-grid'),
+  calendarSelectedDetail: document.getElementById('calendar-selected-detail'),
+  calPrevBtn: document.getElementById('cal-prev-btn'),
+  calTodayBtn: document.getElementById('cal-today-btn'),
+  calNextBtn: document.getElementById('cal-next-btn'),
   camerasList: document.getElementById('cameras-list'),
-  cameraCount: document.getElementById('camera-count'),
-  openHoursBtn: document.getElementById('open-hours-btn'),
-  calendarIconSlot: document.getElementById('calendar-icon-slot'),
   themeToggleBtn: document.getElementById('theme-toggle-btn'),
   themeToggleIcon: document.getElementById('theme-toggle-icon'),
   themeToggleText: document.getElementById('theme-toggle-text'),
-  hoursModal: document.getElementById('hours-modal'),
-  hoursModalClose: document.getElementById('hours-modal-close'),
-  hoursModalSummary: document.getElementById('hours-modal-summary'),
-  hoursModalWeek: document.getElementById('hours-modal-week'),
-  hoursModalTz: document.getElementById('hours-modal-tz'),
   cameraModal: document.getElementById('camera-modal'),
   cameraModalTitle: document.getElementById('camera-modal-title'),
   cameraModalIframe: document.getElementById('camera-modal-iframe'),
@@ -64,54 +61,39 @@ function reloadIframe(iframe, baseSrc) {
   }
 }
 
-function updateClock(timezone = 'Europe/Riga') {
-  try {
-    const formatted = new Intl.DateTimeFormat('en-GB', {
-      timeZone: timezone,
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date());
-    els.rigaClock.textContent = `Riga ${formatted}`;
-  } catch {
-    els.rigaClock.textContent = '';
-  }
-}
-
-function renderStatus(status) {
+function renderStatus(status, site) {
+  const labName = (site && site.name) || 'Groundlab';
   const isOpen = Boolean(status.isOpen);
-  els.statusLabel.textContent = isOpen ? 'Open now' : 'Closed';
+  const stateWord = isOpen ? 'OPEN' : 'CLOSED';
+
+  els.statusPrefix.textContent = `${labName} is currently...`;
+  els.statusHeadline.textContent = stateWord;
+  document.title = `${labName} — ${stateWord}`;
 
   if (isOpen) {
-    els.statusPill.style.backgroundColor = 'var(--open-bg)';
-    els.statusPill.style.borderColor = 'var(--open-border)';
-    els.statusLabel.style.color = 'var(--open-ink)';
+    els.statusHeadline.style.color = 'var(--open-ink)';
     els.statusDot.style.backgroundColor = 'var(--open-ink)';
     els.statusDot.classList.add('status-dot-live');
   } else {
-    els.statusPill.style.backgroundColor = 'var(--closed-bg)';
-    els.statusPill.style.borderColor = 'var(--closed-border)';
-    els.statusLabel.style.color = 'var(--closed-ink)';
+    els.statusHeadline.style.color = 'var(--closed-ink)';
     els.statusDot.style.backgroundColor = 'var(--closed-ink)';
     els.statusDot.classList.remove('status-dot-live');
   }
 
-  let detail = '';
+  let context = '';
   if (status.source === 'override') {
-    detail = status.reason;
+    context = status.reason;
   } else if (status.today) {
     if (status.today.open) {
-      detail = `Today ${status.today.start}–${status.today.end}`;
-      if (status.today.reason) detail += ` · ${status.today.reason}`;
+      context = `Today ${status.today.start}–${status.today.end}`;
+      if (status.today.reason) context += ` · ${status.today.reason}`;
     } else {
-      detail = status.today.reason ? status.today.reason : 'Closed today';
+      context = status.today.reason ? status.today.reason : 'Closed today';
     }
   }
 
-  els.statusDetail.textContent = detail;
-  els.statusMobileDetail.textContent = `${isOpen ? 'Open' : 'Closed'} · ${detail}`;
-  els.regularHoursLine.textContent = `Working hours: ${status.regularHoursSummary || 'Mon–Fri, 14:30–18:30'}`;
+  els.statusContext.textContent = context;
+  els.regularHoursLine.textContent = `Regular hours: ${status.regularHoursSummary || 'Mon–Fri, 14:30–18:30'}`;
 
   if (status.announcement && status.announcement.enabled && status.announcement.text) {
     els.announcementBanner.textContent = status.announcement.text;
@@ -120,29 +102,19 @@ function renderStatus(status) {
     els.announcementBanner.textContent = '';
     els.announcementBanner.classList.add('hidden');
   }
-
-  updateClock(status.timezone);
 }
 
-function renderSite(site) {
-  if (!site) return;
-  els.siteBadge.textContent = site.badge || 'groundlab.space';
-  els.siteTitle.textContent = site.title || 'Hello from GroundLAB!';
+function renderOffers(site) {
+  els.offersLine.innerHTML = '';
+  const label = document.createElement('span');
+  label.className = 'font-bold text-[var(--accent)] mr-1.5';
+  label.textContent = 'We offer:';
+  els.offersLine.appendChild(label);
 
-  els.offersList.innerHTML = '';
-  const offers = Array.isArray(site.offers) ? site.offers : [];
-  for (const offer of offers) {
-    const chip = document.createElement('span');
-    chip.className =
-      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--surface-alt)] border border-[var(--border)] text-[var(--ink)]';
-    const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 bg-[var(--accent)] shrink-0';
-    chip.appendChild(dot);
-    const label = document.createElement('span');
-    label.textContent = offer;
-    chip.appendChild(label);
-    els.offersList.appendChild(chip);
-  }
+  const offers = (site && Array.isArray(site.offers) && site.offers) || [];
+  const text = document.createElement('span');
+  text.textContent = offers.join(' · ');
+  els.offersLine.appendChild(text);
 }
 
 function renderLinkGroups(linkGroups) {
@@ -154,44 +126,44 @@ function renderLinkGroups(linkGroups) {
 
     const section = document.createElement('div');
     const heading = document.createElement('h2');
-    heading.className = 'text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--muted)] mb-2';
+    heading.className = 'text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--muted)] mb-1';
     heading.textContent = group.label || 'Links';
     section.appendChild(heading);
 
     const list = document.createElement('div');
     list.className =
       group.layout === 'grid'
-        ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
-        : 'flex flex-col gap-2';
+        ? 'grid grid-cols-1 sm:grid-cols-2 gap-1.5'
+        : 'flex flex-col gap-1.5';
 
     for (const item of group.items) {
       if (!isSafeUrl(item.url)) continue;
       const anchor = document.createElement('a');
       anchor.href = item.url;
       anchor.className =
-        'rtu-card group rounded-lg px-3.5 py-2.5 sm:py-3 flex items-center justify-between gap-3 text-left';
+        'rtu-card group rounded-md px-2.5 py-1.5 flex items-center justify-between gap-2 text-left';
 
       const left = document.createElement('span');
-      left.className = 'flex items-center gap-3 min-w-0';
+      left.className = 'flex items-center gap-2 min-w-0';
 
       const iconWrap = document.createElement('span');
       iconWrap.className =
-        'w-8 h-8 rounded-md bg-[var(--accent-tint)] text-[var(--accent)] flex items-center justify-center shrink-0';
-      iconWrap.appendChild(createIconSvg(item.icon || 'link', 'w-4 h-4'));
+        'w-6 h-6 rounded bg-[var(--accent-tint)] text-[var(--accent)] flex items-center justify-center shrink-0';
+      iconWrap.appendChild(createIconSvg(item.icon || 'link', 'w-3.5 h-3.5'));
       left.appendChild(iconWrap);
 
       const textWrap = document.createElement('span');
-      textWrap.className = 'flex flex-col min-w-0';
+      textWrap.className = 'flex items-baseline gap-1.5 min-w-0 truncate';
 
       const titleSpan = document.createElement('span');
-      titleSpan.className = 'text-sm font-semibold text-[var(--ink)] truncate';
+      titleSpan.className = 'text-xs sm:text-[13px] font-semibold text-[var(--ink)] truncate';
       titleSpan.textContent = item.label;
       textWrap.appendChild(titleSpan);
 
       if (item.meta) {
         const metaSpan = document.createElement('span');
-        metaSpan.className = 'text-[11px] font-medium text-[var(--muted)] truncate';
-        metaSpan.textContent = item.meta;
+        metaSpan.className = 'text-[10px] font-medium text-[var(--muted)] truncate shrink-0';
+        metaSpan.textContent = `· ${item.meta}`;
         textWrap.appendChild(metaSpan);
       }
 
@@ -200,7 +172,7 @@ function renderLinkGroups(linkGroups) {
 
       const arrow = document.createElement('span');
       arrow.className =
-        'text-sm font-bold text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all shrink-0';
+        'text-xs font-bold text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all shrink-0';
       arrow.textContent = '→';
       anchor.appendChild(arrow);
 
@@ -212,13 +184,154 @@ function renderLinkGroups(linkGroups) {
   }
 }
 
+function updateSelectedDayDetail(day) {
+  if (!day) {
+    els.calendarSelectedDetail.textContent = 'Click any day to see hours or exception details.';
+    return;
+  }
+  const hours = day.open ? `Open ${day.start}–${day.end}` : 'Closed';
+  const note = day.reason ? ` — ${day.reason}` : '';
+  const todayTag = day.isToday ? ' (Today)' : '';
+  els.calendarSelectedDetail.textContent = `${day.dayLabel}, ${day.dateStr}${todayTag}: ${hours}${note}`;
+}
+
+function applyCalendarGridRows(rowCount) {
+  if (window.matchMedia('(min-width: 1024px)').matches) {
+    els.calendarGrid.style.gridTemplateRows = `repeat(${rowCount}, minmax(0, 1fr))`;
+  } else {
+    els.calendarGrid.style.gridTemplateRows = '';
+  }
+}
+
+function renderCalendar(calendar) {
+  if (!calendar) return;
+  currentCalendar = calendar;
+  viewedMonthKey = calendar.monthKey;
+  els.calendarMonthLabel.textContent = calendar.monthLabel;
+
+  const days = calendar.days || [];
+  if (!selectedDateStr || !days.some((d) => d.dateStr === selectedDateStr)) {
+    const todayInMonth = days.find((d) => d.isToday);
+    selectedDateStr = todayInMonth ? todayInMonth.dateStr : (days[0] && days[0].dateStr) || null;
+  }
+
+  const totalCells = calendar.firstWeekdayIndex + days.length;
+  const rowCount = Math.max(5, Math.ceil(totalCells / 7));
+  applyCalendarGridRows(rowCount);
+
+  els.calendarGrid.innerHTML = '';
+
+  for (let i = 0; i < calendar.firstWeekdayIndex; i += 1) {
+    const empty = document.createElement('div');
+    empty.className = 'rounded bg-[var(--surface-alt)]/40 min-h-[38px] lg:min-h-0';
+    els.calendarGrid.appendChild(empty);
+  }
+
+  let selectedDayObj = null;
+
+  for (const day of days) {
+    if (day.dateStr === selectedDateStr) selectedDayObj = day;
+
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className =
+      'rounded border px-1 py-0.5 flex flex-col justify-between text-left transition-colors cursor-pointer min-h-[38px] lg:min-h-0 overflow-hidden';
+    const hoursDesc = day.open ? `${day.start}–${day.end}` : 'Closed';
+    cell.title = `${day.dayLabel}, ${day.dateStr}: ${hoursDesc}${day.reason ? ` — ${day.reason}` : ''}`;
+
+    const isSelected = day.dateStr === selectedDateStr;
+
+    if (day.isException) {
+      cell.style.borderColor = isSelected ? 'var(--accent)' : 'var(--accent-border)';
+      cell.style.backgroundColor = 'var(--accent-tint)';
+    } else if (day.open) {
+      cell.style.borderColor = isSelected ? 'var(--ink)' : 'var(--open-border)';
+      cell.style.backgroundColor = 'var(--open-bg)';
+    } else {
+      cell.style.borderColor = isSelected ? 'var(--ink)' : 'var(--border)';
+      cell.style.backgroundColor = 'var(--surface)';
+    }
+
+    if (day.isToday) {
+      cell.classList.add('ring-2', 'ring-[var(--accent)]');
+    } else if (isSelected) {
+      cell.classList.add('ring-1', 'ring-[var(--ink)]');
+    }
+
+    if (day.isPast && !day.isToday) {
+      cell.style.opacity = '0.68';
+    }
+
+    const top = document.createElement('div');
+    top.className = 'flex items-center justify-between gap-1 w-full';
+
+    const num = document.createElement('span');
+    num.className = 'text-[11px] font-bold leading-none';
+    num.style.color = day.isToday ? 'var(--accent)' : 'var(--ink)';
+    num.textContent = String(day.day);
+    top.appendChild(num);
+
+    const dot = document.createElement('span');
+    dot.className = 'w-1.5 h-1.5 rounded-full shrink-0';
+    dot.style.backgroundColor = day.isException
+      ? 'var(--accent)'
+      : day.open
+        ? 'var(--open-ink)'
+        : 'var(--border)';
+    top.appendChild(dot);
+
+    const bottom = document.createElement('span');
+    bottom.className = 'text-[9px] font-mono leading-none truncate w-full';
+    bottom.style.color = day.isException && day.open
+      ? 'var(--accent)'
+      : day.open
+        ? 'var(--open-ink)'
+        : 'var(--muted)';
+    bottom.textContent = day.open ? `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}` : 'Closed';
+
+    cell.appendChild(top);
+    cell.appendChild(bottom);
+
+    cell.addEventListener('click', () => {
+      selectedDateStr = day.dateStr;
+      renderCalendar(currentCalendar);
+    });
+
+    els.calendarGrid.appendChild(cell);
+  }
+
+  updateSelectedDayDetail(selectedDayObj);
+}
+
+function stepMonthKey(monthKey, delta) {
+  const [y, m] = monthKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+async function loadMonth(monthKey) {
+  try {
+    const query = monthKey ? `?month=${encodeURIComponent(monthKey)}` : '';
+    const res = await fetch(`/api/calendar${query}`, { cache: 'no-store' });
+    if (!res.ok) {
+      els.calendarSelectedDetail.textContent =
+        'Could not load calendar — check that the backend server is up to date.';
+      return;
+    }
+    const cal = await res.json();
+    renderCalendar(cal);
+  } catch (err) {
+    console.error('Failed to load month calendar:', err);
+    els.calendarSelectedDetail.textContent =
+      'Could not load calendar — check that the backend server is up to date.';
+  }
+}
+
 function renderCamerasIfChanged(cameras) {
   const safeCameras = Array.isArray(cameras)
     ? cameras.filter((cam) => cam && isSafeUrl(cam.src))
     : [];
   const signature = JSON.stringify(safeCameras);
-
-  els.cameraCount.textContent = `${safeCameras.length} ${safeCameras.length === 1 ? 'feed' : 'feeds'}`;
 
   if (signature === currentCamerasSignature) {
     return;
@@ -240,16 +353,16 @@ function renderCamerasIfChanged(cameras) {
 
     const header = document.createElement('div');
     header.className =
-      'px-2.5 py-1.5 bg-[var(--surface-alt)] border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0';
+      'px-2.5 py-1 bg-[var(--surface-alt)] border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0';
 
     const nameWrap = document.createElement('button');
     nameWrap.type = 'button';
     nameWrap.className =
-      'flex items-center gap-2 min-w-0 text-left text-xs font-bold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer';
+      'flex items-center gap-1.5 min-w-0 text-left text-xs font-bold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer';
     nameWrap.addEventListener('click', () => openCameraModal(index));
 
     const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-[var(--open-ink)] status-dot-live shrink-0';
     nameWrap.appendChild(dot);
 
     const nameText = document.createElement('span');
@@ -260,7 +373,7 @@ function renderCamerasIfChanged(cameras) {
     header.appendChild(nameWrap);
 
     const actions = document.createElement('div');
-    actions.className = 'flex items-center gap-1 shrink-0';
+    actions.className = 'flex items-center gap-0.5 shrink-0';
 
     const iframe = document.createElement('iframe');
     iframe.className = 'w-full h-full border-0 block';
@@ -300,95 +413,6 @@ function renderCamerasIfChanged(cameras) {
   });
 }
 
-function renderHoursModal() {
-  if (!currentData || !currentData.status) return;
-  const status = currentData.status;
-
-  els.hoursModalSummary.innerHTML = '';
-  const summaryTop = document.createElement('div');
-  summaryTop.className = 'flex items-center justify-between gap-2 font-bold';
-  const statusSpan = document.createElement('span');
-  statusSpan.style.color = status.isOpen ? 'var(--open-ink)' : 'var(--closed-ink)';
-  statusSpan.textContent = status.isOpen ? 'Currently OPEN' : 'Currently CLOSED';
-  const todaySpan = document.createElement('span');
-  todaySpan.className = 'text-xs text-[var(--muted)] font-mono';
-  todaySpan.textContent = status.today ? `${status.today.dateStr} · ${status.today.timeStr}` : '';
-  summaryTop.appendChild(statusSpan);
-  summaryTop.appendChild(todaySpan);
-  els.hoursModalSummary.appendChild(summaryTop);
-
-  if (status.reason) {
-    const reasonP = document.createElement('p');
-    reasonP.className = 'mt-1 text-xs text-[var(--accent)] font-semibold';
-    reasonP.textContent = status.source === 'override' ? `Manual override: ${status.reason}` : `Note: ${status.reason}`;
-    els.hoursModalSummary.appendChild(reasonP);
-  }
-
-  const regP = document.createElement('p');
-  regP.className = 'mt-1 text-xs text-[var(--muted)]';
-  regP.textContent = `Regular hours: ${status.regularHoursSummary}`;
-  els.hoursModalSummary.appendChild(regP);
-
-  els.hoursModalWeek.innerHTML = '';
-  for (const day of status.weekSchedule || []) {
-    const row = document.createElement('div');
-    row.className =
-      'flex items-center justify-between gap-3 px-3 py-2 rounded-lg border text-xs sm:text-sm ' +
-      (day.isToday
-        ? 'border-[var(--accent)] bg-[var(--accent-tint)] font-semibold'
-        : 'border-[var(--border)] bg-[var(--card)]');
-
-    const left = document.createElement('div');
-    left.className = 'flex items-center gap-2 min-w-0';
-
-    const dayName = document.createElement('span');
-    dayName.className = 'w-9 font-bold shrink-0';
-    dayName.textContent = day.dayLabel;
-    left.appendChild(dayName);
-
-    const dateSpan = document.createElement('span');
-    dateSpan.className = 'font-mono text-xs text-[var(--muted)] shrink-0';
-    dateSpan.textContent = day.dateStr;
-    left.appendChild(dateSpan);
-
-    if (day.isToday) {
-      const tag = document.createElement('span');
-      tag.className =
-        'px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-ink)] rounded';
-      tag.textContent = 'Today';
-      left.appendChild(tag);
-    }
-
-    if (day.isException) {
-      const excTag = document.createElement('span');
-      excTag.className =
-        'px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border border-[var(--accent-border)] text-[var(--accent)] rounded truncate max-w-[160px]';
-      excTag.textContent = day.reason || 'Exception';
-      left.appendChild(excTag);
-    }
-
-    const right = document.createElement('span');
-    right.className = 'font-mono text-xs shrink-0';
-    right.style.color = day.open ? 'var(--open-ink)' : 'var(--muted)';
-    right.textContent = day.open ? `${day.start}–${day.end}` : 'Closed';
-
-    row.appendChild(left);
-    row.appendChild(right);
-    els.hoursModalWeek.appendChild(row);
-  }
-
-  els.hoursModalTz.textContent = `Timezone: ${status.timezone || 'Europe/Riga'}`;
-}
-
-function openHoursModal() {
-  renderHoursModal();
-  els.hoursModal.classList.remove('hidden');
-}
-
-function closeHoursModal() {
-  els.hoursModal.classList.add('hidden');
-}
-
 function openCameraModal(index) {
   const cams = (currentData && currentData.cameras) || [];
   if (!cams.length) return;
@@ -411,12 +435,15 @@ async function fetchAndRender() {
     if (!res.ok) return;
     const data = await res.json();
     currentData = data;
-    renderStatus(data.status);
-    renderSite(data.site);
+    renderStatus(data.status, data.site);
+    renderOffers(data.site);
     renderLinkGroups(data.linkGroups);
     renderCamerasIfChanged(data.cameras);
-    if (!els.hoursModal.classList.contains('hidden')) {
-      renderHoursModal();
+
+    if (data.calendar && (!viewedMonthKey || viewedMonthKey === data.calendar.monthKey)) {
+      renderCalendar(data.calendar);
+    } else {
+      loadMonth(viewedMonthKey);
     }
   } catch (err) {
     console.error('Failed to refresh GroundLAB status:', err);
@@ -424,21 +451,23 @@ async function fetchAndRender() {
 }
 
 function setupUi() {
-  els.calendarIconSlot.appendChild(createIconSvg('calendar', 'w-3.5 h-3.5'));
-
   initTheme(els.themeToggleBtn, (theme) => {
     els.themeToggleIcon.innerHTML = '';
     els.themeToggleIcon.appendChild(
-      createIconSvg(theme === 'dark' ? 'sun' : 'moon', 'w-3.5 h-3.5')
+      createIconSvg(theme === 'dark' ? 'sun' : 'moon', 'w-3 h-3')
     );
     els.themeToggleText.textContent = theme === 'dark' ? 'Light' : 'Dark';
   });
 
-  els.statusPill.addEventListener('click', openHoursModal);
-  els.openHoursBtn.addEventListener('click', openHoursModal);
-  els.hoursModalClose.addEventListener('click', closeHoursModal);
-  els.hoursModal.addEventListener('click', (e) => {
-    if (e.target === els.hoursModal) closeHoursModal();
+  els.calPrevBtn.addEventListener('click', () => {
+    if (viewedMonthKey) loadMonth(stepMonthKey(viewedMonthKey, -1));
+  });
+  els.calNextBtn.addEventListener('click', () => {
+    if (viewedMonthKey) loadMonth(stepMonthKey(viewedMonthKey, 1));
+  });
+  els.calTodayBtn.addEventListener('click', () => {
+    selectedDateStr = null;
+    loadMonth(null);
   });
 
   els.cameraModalClose.addEventListener('click', closeCameraModal);
@@ -459,7 +488,6 @@ function setupUi() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      closeHoursModal();
       closeCameraModal();
     }
   });
@@ -472,6 +500,10 @@ function setupUi() {
     } else {
       els.camerasList.style.gridTemplateRows = '';
     }
+    if (currentCalendar) {
+      const totalCells = currentCalendar.firstWeekdayIndex + (currentCalendar.days || []).length;
+      applyCalendarGridRows(Math.max(5, Math.ceil(totalCells / 7)));
+    }
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -482,11 +514,6 @@ function setupUi() {
 
   fetchAndRender();
   setInterval(fetchAndRender, 30000);
-  setInterval(() => {
-    if (currentData && currentData.status) {
-      updateClock(currentData.status.timezone);
-    }
-  }, 15000);
 }
 
 setupUi();
