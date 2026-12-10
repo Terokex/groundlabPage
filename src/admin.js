@@ -92,11 +92,23 @@ async function apiJson(url, options = {}) {
 
 function renderLiveStatus() {
   if (!stateStatus) return;
-  const open = Boolean(stateStatus.isOpen);
-  els.liveStatusBadge.textContent = open ? 'OPEN NOW' : 'CLOSED NOW';
-  els.liveStatusBadge.style.backgroundColor = open ? 'var(--open-bg)' : 'var(--closed-bg)';
-  els.liveStatusBadge.style.borderColor = open ? 'var(--open-border)' : 'var(--closed-border)';
-  els.liveStatusBadge.style.color = open ? 'var(--open-ink)' : 'var(--closed-ink)';
+  const state = stateStatus.state || (stateStatus.isOpen ? 'open' : 'closed');
+  if (state === 'open') {
+    els.liveStatusBadge.textContent = 'OPEN NOW';
+    els.liveStatusBadge.style.backgroundColor = 'var(--open-bg)';
+    els.liveStatusBadge.style.borderColor = 'var(--open-border)';
+    els.liveStatusBadge.style.color = 'var(--open-ink)';
+  } else if (state === 'tentative') {
+    els.liveStatusBadge.textContent = 'MAY BE OPEN';
+    els.liveStatusBadge.style.backgroundColor = 'var(--maybe-bg)';
+    els.liveStatusBadge.style.borderColor = 'var(--maybe-border)';
+    els.liveStatusBadge.style.color = 'var(--maybe-ink)';
+  } else {
+    els.liveStatusBadge.textContent = 'CLOSED NOW';
+    els.liveStatusBadge.style.backgroundColor = 'var(--closed-bg)';
+    els.liveStatusBadge.style.borderColor = 'var(--closed-border)';
+    els.liveStatusBadge.style.color = 'var(--closed-ink)';
+  }
 
   const sourceLabel =
     stateStatus.source === 'override'
@@ -145,8 +157,15 @@ function renderExceptions() {
       'px-2 py-0.5 rounded font-bold uppercase tracking-wider text-[10px] ' +
       (exc.type === 'custom'
         ? 'bg-[var(--open-bg)] text-[var(--open-ink)]'
-        : 'bg-[var(--closed-bg)] text-[var(--closed-ink)]');
-    typeSpan.textContent = exc.type === 'custom' ? `${exc.start}–${exc.end}` : 'Closed';
+        : exc.type === 'tentative'
+          ? 'bg-[var(--maybe-bg)] text-[var(--maybe-ink)]'
+          : 'bg-[var(--closed-bg)] text-[var(--closed-ink)]');
+    typeSpan.textContent =
+      exc.type === 'custom'
+        ? `${exc.start}–${exc.end}`
+        : exc.type === 'tentative'
+          ? `Maybe · ${exc.start}–${exc.end}`
+          : 'Closed';
     left.appendChild(typeSpan);
 
     if (exc.reason) {
@@ -614,9 +633,9 @@ document.querySelectorAll('.override-btn').forEach((btn) => {
 });
 
 els.excType.addEventListener('change', () => {
-  const isCustom = els.excType.value === 'custom';
-  els.excStartTime.disabled = !isCustom;
-  els.excEndTime.disabled = !isCustom;
+  const needsHours = els.excType.value === 'custom' || els.excType.value === 'tentative';
+  els.excStartTime.disabled = !needsHours;
+  els.excEndTime.disabled = !needsHours;
 });
 
 els.addExceptionBtn.addEventListener('click', () => {
@@ -635,8 +654,8 @@ els.addExceptionBtn.addEventListener('click', () => {
     showToast('End date must be on or after start date.', true);
     return;
   }
-  if (type === 'custom' && start >= end) {
-    showToast('Custom end time must be after start time.', true);
+  if ((type === 'custom' || type === 'tentative') && start >= end) {
+    showToast('End time must be after start time.', true);
     return;
   }
 

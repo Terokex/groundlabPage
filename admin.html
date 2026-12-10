@@ -190,7 +190,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-extrabold tracking-tight">Schedule Exceptions &amp; Holidays</h2>
-            <p class="text-xs text-[var(--muted)]">Override specific dates or date ranges with closures or custom hours.</p>
+            <p class="text-xs text-[var(--muted)]">Override dates with Red (Closed), Yellow (May be open), or Green (Custom hours). Red (Closed) overrides Yellow (Maybe) if ranges overlap.</p>
           </div>
 
           <div class="flex items-center gap-2">
@@ -228,12 +228,13 @@
           <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
             <span>Type</span>
             <select id="exc-type" class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--ink)]">
-              <option value="closed">Closed</option>
-              <option value="custom">Custom Hours</option>
+              <option value="closed">Red — Closed</option>
+              <option value="tentative">Yellow — May / may not be open</option>
+              <option value="custom">Green — Custom Hours</option>
             </select>
           </label>
           <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-            <span>Hours (if Custom)</span>
+            <span>Hours (Custom / Yellow)</span>
             <div class="flex items-center gap-1">
               <input id="exc-start-time" type="time" value="14:30" disabled class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--ink)] disabled:opacity-45">
               <input id="exc-end-time" type="time" value="18:30" disabled class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--ink)] disabled:opacity-45">

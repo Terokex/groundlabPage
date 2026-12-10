@@ -63,16 +63,21 @@ function reloadIframe(iframe, baseSrc) {
 
 function renderStatus(status, site) {
   const labName = (site && site.name) || 'Groundlab';
-  const isOpen = Boolean(status.isOpen);
-  const stateWord = isOpen ? 'OPEN' : 'CLOSED';
+  const state = status.state || (status.isOpen ? 'open' : 'closed');
+  const stateWord =
+    state === 'open' ? 'OPEN' : state === 'tentative' ? 'MAY BE OPEN' : 'CLOSED';
 
   els.statusPrefix.textContent = `${labName} is currently...`;
   els.statusHeadline.textContent = stateWord;
   document.title = `${labName} — ${stateWord}`;
 
-  if (isOpen) {
+  if (state === 'open') {
     els.statusHeadline.style.color = 'var(--open-ink)';
     els.statusDot.style.backgroundColor = 'var(--open-ink)';
+    els.statusDot.classList.add('status-dot-live');
+  } else if (state === 'tentative') {
+    els.statusHeadline.style.color = 'var(--maybe-ink)';
+    els.statusDot.style.backgroundColor = 'var(--maybe-dot)';
     els.statusDot.classList.add('status-dot-live');
   } else {
     els.statusHeadline.style.color = 'var(--closed-ink)';
@@ -84,7 +89,13 @@ function renderStatus(status, site) {
   if (status.source === 'override') {
     context = status.reason;
   } else if (status.today) {
-    if (status.today.open) {
+    if (status.today.status === 'tentative') {
+      context =
+        state === 'tentative'
+          ? `Uncertain ${status.today.start}–${status.today.end}`
+          : `Tentative today ${status.today.start}–${status.today.end}`;
+      if (status.today.reason) context += ` · ${status.today.reason}`;
+    } else if (status.today.open) {
       context = `Today ${status.today.start}–${status.today.end}`;
       if (status.today.reason) context += ` · ${status.today.reason}`;
     } else {
@@ -189,7 +200,11 @@ function updateSelectedDayDetail(day) {
     els.calendarSelectedDetail.textContent = 'Click any day to see hours or exception details.';
     return;
   }
-  const hours = day.open ? `Open ${day.start}–${day.end}` : 'Closed';
+  const hours = day.tentative
+    ? `May be open (${day.start}–${day.end})`
+    : day.open
+      ? `Open ${day.start}–${day.end}`
+      : 'Closed';
   const note = day.reason ? ` — ${day.reason}` : '';
   const todayTag = day.isToday ? ' (Today)' : '';
   els.calendarSelectedDetail.textContent = `${day.dayLabel}, ${day.dateStr}${todayTag}: ${hours}${note}`;
@@ -236,14 +251,23 @@ function renderCalendar(calendar) {
     cell.type = 'button';
     cell.className =
       'rounded border px-1 py-0.5 flex flex-col justify-between text-left transition-colors cursor-pointer min-h-[38px] lg:min-h-0 overflow-hidden';
-    const hoursDesc = day.open ? `${day.start}–${day.end}` : 'Closed';
+    const hoursDesc = day.tentative
+      ? `May be open (${day.start}–${day.end})`
+      : day.open
+        ? `${day.start}–${day.end}`
+        : 'Closed';
     cell.title = `${day.dayLabel}, ${day.dateStr}: ${hoursDesc}${day.reason ? ` — ${day.reason}` : ''}`;
 
     const isSelected = day.dateStr === selectedDateStr;
+    const isRedException = !day.open && !day.tentative && day.isException;
+    const isYellow = day.status === 'tentative' || day.tentative;
 
-    if (day.isException) {
-      cell.style.borderColor = isSelected ? 'var(--accent)' : 'var(--accent-border)';
-      cell.style.backgroundColor = 'var(--accent-tint)';
+    if (isRedException) {
+      cell.style.borderColor = isSelected ? 'var(--ink)' : 'var(--closed-border)';
+      cell.style.backgroundColor = 'var(--closed-bg)';
+    } else if (isYellow) {
+      cell.style.borderColor = isSelected ? 'var(--ink)' : 'var(--maybe-border)';
+      cell.style.backgroundColor = 'var(--maybe-bg)';
     } else if (day.open) {
       cell.style.borderColor = isSelected ? 'var(--ink)' : 'var(--open-border)';
       cell.style.backgroundColor = 'var(--open-bg)';
@@ -273,25 +297,35 @@ function renderCalendar(calendar) {
 
     const dot = document.createElement('span');
     dot.className = 'w-1.5 h-1.5 rounded-full shrink-0';
-    dot.style.backgroundColor = day.isException
-      ? 'var(--accent)'
-      : day.open
-        ? 'var(--open-ink)'
-        : 'var(--border)';
+    dot.style.backgroundColor = isRedException
+      ? 'var(--closed-ink)'
+      : isYellow
+        ? 'var(--maybe-dot)'
+        : day.open
+          ? day.isException
+            ? 'var(--accent)'
+            : 'var(--open-ink)'
+          : 'var(--border)';
     top.appendChild(dot);
 
     const bottom = document.createElement('span');
     bottom.className = 'text-[9px] font-mono leading-none truncate w-full';
-    bottom.style.color = day.isException && (day.open || day.isHoliday)
-      ? 'var(--accent)'
+    bottom.style.color = isRedException
+      ? 'var(--closed-ink)'
+      : isYellow
+        ? 'var(--maybe-ink)'
+        : day.open
+          ? day.isException
+            ? 'var(--accent)'
+            : 'var(--open-ink)'
+          : 'var(--muted)';
+    bottom.textContent = isYellow
+      ? 'Maybe'
       : day.open
-        ? 'var(--open-ink)'
-        : 'var(--muted)';
-    bottom.textContent = day.open
-      ? `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}`
-      : day.isHoliday
-        ? 'Holiday'
-        : 'Closed';
+        ? `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}`
+        : day.isHoliday
+          ? 'Holiday'
+          : 'Closed';
 
     cell.appendChild(top);
     cell.appendChild(bottom);

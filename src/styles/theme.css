@@ -19,6 +19,10 @@
   --open-ink: #15803d;
   --open-bg: rgba(21, 128, 61, 0.1);
   --open-border: rgba(21, 128, 61, 0.3);
+  --maybe-ink: #b45309;
+  --maybe-bg: rgba(245, 158, 11, 0.14);
+  --maybe-border: rgba(217, 119, 6, 0.45);
+  --maybe-dot: #f59e0b;
   --closed-ink: #b91c1c;
   --closed-bg: rgba(185, 28, 28, 0.08);
   --closed-border: rgba(185, 28, 28, 0.28);
@@ -45,6 +49,10 @@
   --open-ink: #4ade80;
   --open-bg: rgba(74, 222, 128, 0.12);
   --open-border: rgba(74, 222, 128, 0.32);
+  --maybe-ink: #fbbf24;
+  --maybe-bg: rgba(251, 191, 36, 0.14);
+  --maybe-border: rgba(251, 191, 36, 0.42);
+  --maybe-dot: #fbbf24;
   --closed-ink: #f87171;
   --closed-bg: rgba(248, 113, 113, 0.12);
   --closed-border: rgba(248, 113, 113, 0.32);
