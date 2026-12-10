@@ -46,6 +46,7 @@ const els = {
   saveAllBtn: document.getElementById('save-all-btn'),
   annEnabled: document.getElementById('ann-enabled'),
   annText: document.getElementById('ann-text'),
+  autoLvHolidays: document.getElementById('auto-lv-holidays'),
   holidayYear: document.getElementById('holiday-year'),
   importHolidaysBtn: document.getElementById('import-holidays-btn'),
   excStartDate: document.getElementById('exc-start-date'),
@@ -498,6 +499,7 @@ function renderAllEditors() {
   renderLiveStatus();
   els.annEnabled.checked = Boolean(stateConfig.announcement.enabled);
   els.annText.value = stateConfig.announcement.text || '';
+  els.autoLvHolidays.checked = stateConfig.autoCloseLatvianHolidays !== false;
   els.siteNameInput.value = stateConfig.site.name || 'Groundlab';
   renderExceptions();
   renderWeeklyHours();
@@ -691,6 +693,7 @@ els.saveAllBtn.addEventListener('click', async () => {
       enabled: els.annEnabled.checked,
       text: els.annText.value.trim(),
     };
+    stateConfig.autoCloseLatvianHolidays = els.autoLvHolidays.checked;
     stateConfig.site.name = els.siteNameInput.value.trim() || 'Groundlab';
     stateConfig.site.offers = stateConfig.site.offers.map((s) => s.trim()).filter(Boolean);
 

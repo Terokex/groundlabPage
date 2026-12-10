@@ -282,12 +282,16 @@ function renderCalendar(calendar) {
 
     const bottom = document.createElement('span');
     bottom.className = 'text-[9px] font-mono leading-none truncate w-full';
-    bottom.style.color = day.isException && day.open
+    bottom.style.color = day.isException && (day.open || day.isHoliday)
       ? 'var(--accent)'
       : day.open
         ? 'var(--open-ink)'
         : 'var(--muted)';
-    bottom.textContent = day.open ? `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}` : 'Closed';
+    bottom.textContent = day.open
+      ? `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}`
+      : day.isHoliday
+        ? 'Holiday'
+        : 'Closed';
 
     cell.appendChild(top);
     cell.appendChild(bottom);
