@@ -1,79 +1,65 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f7f9;
-  --grid-dot: rgba(10, 10, 12, 0.08);
+  --bg: #efefec;
   --surface: #ffffff;
-  --surface-alt: #f1f1f5;
-  --card: #f9f9fb;
-  --card-hover: #ffffff;
-  --ink: #0a0a0c;
-  --muted: #555562;
-  --border: #e2e2e8;
-  --border-strong: #111114;
+  --surface-header: #e7e7e3;
+  --surface-alt: #f7f7f5;
+  --ink: #161616;
+  --muted: #555555;
+  --border: #c9c9c3;
+  --border-strong: #222222;
   --accent: #ac2a74;
   --accent-hover: #8e1f5e;
   --accent-ink: #ffffff;
-  --accent-tint: rgba(172, 42, 116, 0.09);
-  --accent-border: rgba(172, 42, 116, 0.35);
-  --open-ink: #15803d;
-  --open-bg: rgba(21, 128, 61, 0.1);
-  --open-border: rgba(21, 128, 61, 0.3);
-  --maybe-ink: #b45309;
-  --maybe-bg: rgba(245, 158, 11, 0.14);
-  --maybe-border: rgba(217, 119, 6, 0.45);
-  --maybe-dot: #f59e0b;
-  --closed-ink: #b91c1c;
-  --closed-bg: rgba(185, 28, 28, 0.08);
-  --closed-border: rgba(185, 28, 28, 0.28);
-  --shadow-panel: 0 10px 30px rgba(10, 10, 12, 0.06);
-  --shadow-card: 0 6px 18px rgba(10, 10, 12, 0.08);
+  --accent-tint: #f8eaf2;
+  --open-ink: #166534;
+  --open-bg: #dcfce7;
+  --open-border: #86efac;
+  --maybe-ink: #854d0e;
+  --maybe-bg: #fef9c3;
+  --maybe-border: #facc15;
+  --maybe-dot: #ca8a04;
+  --closed-ink: #991b1b;
+  --closed-bg: #fee2e2;
+  --closed-border: #fca5a5;
 }
 
 [data-theme="dark"] {
-  --bg: #0b0b0e;
-  --grid-dot: rgba(245, 245, 247, 0.07);
-  --surface: #131318;
-  --surface-alt: #181820;
-  --card: #1a1a22;
-  --card-hover: #21212b;
-  --ink: #f5f5f7;
-  --muted: #9a9aa8;
-  --border: #282834;
-  --border-strong: #f5f5f7;
+  --bg: #161618;
+  --surface: #202024;
+  --surface-header: #2a2a30;
+  --surface-alt: #1b1b1f;
+  --ink: #f2f2f3;
+  --muted: #a1a1aa;
+  --border: #3c3c44;
+  --border-strong: #d4d4d8;
   --accent: #d94a9b;
-  --accent-hover: #e56ab0;
-  --accent-ink: #0b0b0e;
-  --accent-tint: rgba(217, 74, 155, 0.14);
-  --accent-border: rgba(217, 74, 155, 0.42);
-  --open-ink: #4ade80;
-  --open-bg: rgba(74, 222, 128, 0.12);
-  --open-border: rgba(74, 222, 128, 0.32);
-  --maybe-ink: #fbbf24;
-  --maybe-bg: rgba(251, 191, 36, 0.14);
-  --maybe-border: rgba(251, 191, 36, 0.42);
-  --maybe-dot: #fbbf24;
-  --closed-ink: #f87171;
-  --closed-bg: rgba(248, 113, 113, 0.12);
-  --closed-border: rgba(248, 113, 113, 0.32);
-  --shadow-panel: 0 14px 36px rgba(0, 0, 0, 0.45);
-  --shadow-card: 0 8px 22px rgba(0, 0, 0, 0.35);
+  --accent-hover: #e469b0;
+  --accent-ink: #111113;
+  --accent-tint: #331a29;
+  --open-ink: #86efac;
+  --open-bg: #143322;
+  --open-border: #22663e;
+  --maybe-ink: #fde047;
+  --maybe-bg: #362c12;
+  --maybe-border: #856414;
+  --maybe-dot: #facc15;
+  --closed-ink: #fca5a5;
+  --closed-bg: #3b181b;
+  --closed-border: #8b2b32;
 }
 
 html,
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 body.dashboard-body {
   min-height: 100dvh;
-  background-image:
-    radial-gradient(circle at 8% 8%, var(--accent-tint), transparent 36%),
-    radial-gradient(var(--grid-dot) 1px, transparent 1px);
-  background-size: 100% 100%, 22px 22px;
 }
 
 @media (min-width: 1024px) {
@@ -84,70 +70,77 @@ body.dashboard-body {
   }
 }
 
-.rtu-panel {
+.ws-panel {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-panel);
+  border-radius: 3px;
 }
 
-.rtu-card {
-  background-color: var(--card);
+.ws-panel-head {
+  background-color: var(--surface-header);
+  border-bottom: 1px solid var(--border);
+}
+
+.ws-btn {
+  background-color: var(--surface);
   border: 1px solid var(--border);
-  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  border-radius: 3px;
+  color: var(--ink);
+  transition: background-color 0.1s ease, border-color 0.1s ease;
 }
 
-.rtu-card:hover {
-  background-color: var(--card-hover);
+.ws-btn:hover {
+  background-color: var(--surface-header);
+  border-color: var(--border-strong);
+}
+
+.ws-btn-primary {
+  background-color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--accent-ink);
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.ws-btn-primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.ws-link-row {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  color: var(--ink);
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.ws-link-row:hover {
+  background-color: var(--surface-alt);
+  border-color: var(--border-strong);
+  border-left-color: var(--accent);
+}
+
+.ws-input {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+.ws-input:focus {
+  outline: none;
   border-color: var(--accent);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-card);
 }
 
-.chamfer-badge {
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
-}
-
-.chamfer-pill {
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-}
-
-.chamfer-panel-corner {
-  position: relative;
-}
-
-.chamfer-panel-corner::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 64px;
-  height: 4px;
-  background: var(--accent);
-}
-
-.status-dot-live {
-  animation: rtuPulse 2.2s infinite ease-in-out;
-}
-
-@keyframes rtuPulse {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.88);
-  }
-}
-
-/* Custom sleek scrollbar for internal overflow or admin page */
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .thin-scroll::-webkit-scrollbar-thumb {
   background: var(--border);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .thin-scroll::-webkit-scrollbar-track {
   background: transparent;

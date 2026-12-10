@@ -132,8 +132,8 @@ function renderExceptions() {
   const list = (stateConfig && stateConfig.exceptions) || [];
   if (list.length === 0) {
     const empty = document.createElement('p');
-    empty.className = 'text-xs text-[var(--muted)] italic py-2';
-    empty.textContent = 'No exceptions configured yet.';
+    empty.className = 'text-xs text-[var(--muted)] italic py-1';
+    empty.textContent = 'No custom exceptions configured yet.';
     els.exceptionsList.appendChild(empty);
     return;
   }
@@ -141,7 +141,7 @@ function renderExceptions() {
   list.forEach((exc, index) => {
     const row = document.createElement('div');
     row.className =
-      'flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] text-xs';
+      'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-[3px] border border-[var(--border)] bg-[var(--surface-alt)] text-xs';
 
     const left = document.createElement('div');
     left.className = 'flex flex-wrap items-center gap-2';
@@ -154,12 +154,12 @@ function renderExceptions() {
 
     const typeSpan = document.createElement('span');
     typeSpan.className =
-      'px-2 py-0.5 rounded font-bold uppercase tracking-wider text-[10px] ' +
+      'px-1.5 py-0.5 rounded-[2px] border font-bold uppercase text-[10px] font-mono ' +
       (exc.type === 'custom'
-        ? 'bg-[var(--open-bg)] text-[var(--open-ink)]'
+        ? 'bg-[var(--open-bg)] border-[var(--open-border)] text-[var(--open-ink)]'
         : exc.type === 'tentative'
-          ? 'bg-[var(--maybe-bg)] text-[var(--maybe-ink)]'
-          : 'bg-[var(--closed-bg)] text-[var(--closed-ink)]');
+          ? 'bg-[var(--maybe-bg)] border-[var(--maybe-border)] text-[var(--maybe-ink)]'
+          : 'bg-[var(--closed-bg)] border-[var(--closed-border)] text-[var(--closed-ink)]');
     typeSpan.textContent =
       exc.type === 'custom'
         ? `${exc.start}–${exc.end}`
@@ -178,7 +178,7 @@ function renderExceptions() {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className =
-      'px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] font-semibold cursor-pointer';
+      'ws-btn px-2 py-0.5 text-xs font-semibold hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] cursor-pointer';
     delBtn.textContent = 'Remove';
     delBtn.addEventListener('click', () => {
       stateConfig.exceptions.splice(index, 1);
@@ -197,7 +197,7 @@ function renderWeeklyHours() {
     const day = stateConfig.weeklyHours[key];
     const row = document.createElement('div');
     row.className =
-      'flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]';
+      'flex items-center justify-between gap-2 px-3 py-2 rounded-[3px] border border-[var(--border)] bg-[var(--surface-alt)]';
 
     const left = document.createElement('label');
     left.className = 'flex items-center gap-2 text-xs sm:text-sm font-semibold cursor-pointer';
@@ -216,8 +216,7 @@ function renderWeeklyHours() {
     startInput.type = 'time';
     startInput.value = day.start;
     startInput.disabled = !day.open;
-    startInput.className =
-      'px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--ink)] disabled:opacity-45';
+    startInput.className = 'ws-input px-2 py-1 text-xs font-mono disabled:opacity-45';
 
     const sep = document.createElement('span');
     sep.className = 'text-xs text-[var(--muted)]';
@@ -227,8 +226,7 @@ function renderWeeklyHours() {
     endInput.type = 'time';
     endInput.value = day.end;
     endInput.disabled = !day.open;
-    endInput.className =
-      'px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--ink)] disabled:opacity-45';
+    endInput.className = 'ws-input px-2 py-1 text-xs font-mono disabled:opacity-45';
 
     cb.addEventListener('change', () => {
       day.open = cb.checked;
@@ -263,8 +261,7 @@ function renderOffers() {
     input.type = 'text';
     input.value = offer;
     input.maxLength = 80;
-    input.className =
-      'flex-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-alt)] text-xs sm:text-sm text-[var(--ink)]';
+    input.className = 'ws-input flex-1 px-2.5 py-1 text-xs sm:text-sm';
     input.addEventListener('input', () => {
       offers[idx] = input.value;
     });
@@ -273,7 +270,7 @@ function renderOffers() {
     delBtn.type = 'button';
     delBtn.textContent = 'Remove';
     delBtn.className =
-      'px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] text-xs font-semibold cursor-pointer';
+      'ws-btn px-2.5 py-1 text-xs font-semibold hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] cursor-pointer';
     delBtn.addEventListener('click', () => {
       offers.splice(idx, 1);
       renderOffers();
@@ -296,7 +293,8 @@ function renderLinkGroups() {
   els.linkGroupsEditor.innerHTML = '';
   stateConfig.linkGroups.forEach((group) => {
     const box = document.createElement('div');
-    box.className = 'p-4 rounded-lg border border-[var(--border)] bg-[var(--card)] flex flex-col gap-3';
+    box.className =
+      'p-3 rounded-[3px] border border-[var(--border)] bg-[var(--surface-alt)] flex flex-col gap-2.5';
 
     const top = document.createElement('div');
     top.className = 'flex flex-wrap items-center justify-between gap-2';
@@ -305,8 +303,7 @@ function renderLinkGroups() {
     labelInput.type = 'text';
     labelInput.value = group.label;
     labelInput.maxLength = 60;
-    labelInput.className =
-      'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-[var(--ink)]';
+    labelInput.className = 'ws-input px-2.5 py-1 text-sm font-bold';
     labelInput.addEventListener('input', () => {
       group.label = labelInput.value;
     });
@@ -315,8 +312,7 @@ function renderLinkGroups() {
     controls.className = 'flex items-center gap-2';
 
     const layoutSelect = document.createElement('select');
-    layoutSelect.className =
-      'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--ink)]';
+    layoutSelect.className = 'ws-input px-2 py-1 text-xs';
     for (const [val, text] of [
       ['grid', '2-column grid'],
       ['stack', 'Vertical stack'],
@@ -334,8 +330,7 @@ function renderLinkGroups() {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.textContent = '+ Add Link';
-    addBtn.className =
-      'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] text-xs font-semibold cursor-pointer';
+    addBtn.className = 'ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer';
     addBtn.addEventListener('click', () => {
       group.items.push({
         id: `link_${Date.now()}`,
@@ -354,18 +349,18 @@ function renderLinkGroups() {
     box.appendChild(top);
 
     const itemsWrap = document.createElement('div');
-    itemsWrap.className = 'flex flex-col gap-2';
+    itemsWrap.className = 'flex flex-col gap-1.5';
 
     group.items.forEach((item, idx) => {
       const row = document.createElement('div');
       row.className =
-        'grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr_1.6fr_0.7fr_auto] gap-2 p-2.5 rounded border border-[var(--border)] bg-[var(--surface)] items-center';
+        'grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr_1.6fr_0.7fr_auto] gap-1.5 p-2 rounded-[3px] border border-[var(--border)] bg-[var(--surface)] items-center';
 
       const labelEl = document.createElement('input');
       labelEl.type = 'text';
       labelEl.value = item.label;
       labelEl.placeholder = 'Label';
-      labelEl.className = 'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface-alt)] text-xs text-[var(--ink)]';
+      labelEl.className = 'ws-input px-2 py-1 text-xs';
       labelEl.addEventListener('input', () => {
         item.label = labelEl.value;
       });
@@ -374,7 +369,7 @@ function renderLinkGroups() {
       metaEl.type = 'text';
       metaEl.value = item.meta || '';
       metaEl.placeholder = 'Subtitle (optional)';
-      metaEl.className = 'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface-alt)] text-xs text-[var(--ink)]';
+      metaEl.className = 'ws-input px-2 py-1 text-xs';
       metaEl.addEventListener('input', () => {
         item.meta = metaEl.value;
       });
@@ -383,13 +378,13 @@ function renderLinkGroups() {
       urlEl.type = 'text';
       urlEl.value = item.url;
       urlEl.placeholder = 'https://...';
-      urlEl.className = 'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface-alt)] text-xs font-mono text-[var(--ink)]';
+      urlEl.className = 'ws-input px-2 py-1 text-xs font-mono';
       urlEl.addEventListener('input', () => {
         item.url = urlEl.value;
       });
 
       const iconEl = document.createElement('select');
-      iconEl.className = 'px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--surface-alt)] text-xs text-[var(--ink)]';
+      iconEl.className = 'ws-input px-2 py-1 text-xs';
       for (const ic of ICON_OPTIONS) {
         const opt = document.createElement('option');
         opt.value = ic;
@@ -407,7 +402,7 @@ function renderLinkGroups() {
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
       upBtn.textContent = '↑';
-      upBtn.className = 'px-2 py-1 rounded border border-[var(--border)] text-xs cursor-pointer';
+      upBtn.className = 'ws-btn px-2 py-1 text-xs cursor-pointer';
       upBtn.addEventListener('click', () => {
         moveItem(group.items, idx, -1);
         renderLinkGroups();
@@ -416,7 +411,7 @@ function renderLinkGroups() {
       const downBtn = document.createElement('button');
       downBtn.type = 'button';
       downBtn.textContent = '↓';
-      downBtn.className = 'px-2 py-1 rounded border border-[var(--border)] text-xs cursor-pointer';
+      downBtn.className = 'ws-btn px-2 py-1 text-xs cursor-pointer';
       downBtn.addEventListener('click', () => {
         moveItem(group.items, idx, 1);
         renderLinkGroups();
@@ -425,7 +420,8 @@ function renderLinkGroups() {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.textContent = '✕';
-      delBtn.className = 'px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] text-xs cursor-pointer';
+      delBtn.className =
+        'ws-btn px-2 py-1 text-xs hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] cursor-pointer';
       delBtn.addEventListener('click', () => {
         group.items.splice(idx, 1);
         renderLinkGroups();
@@ -453,13 +449,13 @@ function renderCamerasEditor() {
   stateConfig.cameras.forEach((cam, idx) => {
     const row = document.createElement('div');
     row.className =
-      'grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-2 p-3 rounded-lg border border-[var(--border)] bg-[var(--card)] items-center';
+      'grid grid-cols-1 md:grid-cols-[1fr_2fr_auto] gap-2 p-2.5 rounded-[3px] border border-[var(--border)] bg-[var(--surface-alt)] items-center';
 
     const nameEl = document.createElement('input');
     nameEl.type = 'text';
     nameEl.value = cam.name;
     nameEl.placeholder = 'Printer Name';
-    nameEl.className = 'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs sm:text-sm text-[var(--ink)]';
+    nameEl.className = 'ws-input px-2.5 py-1 text-xs sm:text-sm';
     nameEl.addEventListener('input', () => {
       cam.name = nameEl.value;
     });
@@ -468,7 +464,7 @@ function renderCamerasEditor() {
     srcEl.type = 'text';
     srcEl.value = cam.src;
     srcEl.placeholder = '/go2rtc/stream.html?src=...';
-    srcEl.className = 'px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]';
+    srcEl.className = 'ws-input px-2.5 py-1 text-xs font-mono';
     srcEl.addEventListener('input', () => {
       cam.src = srcEl.value;
     });
@@ -479,7 +475,7 @@ function renderCamerasEditor() {
     const upBtn = document.createElement('button');
     upBtn.type = 'button';
     upBtn.textContent = '↑';
-    upBtn.className = 'px-2 py-1 rounded border border-[var(--border)] text-xs cursor-pointer';
+    upBtn.className = 'ws-btn px-2 py-1 text-xs cursor-pointer';
     upBtn.addEventListener('click', () => {
       moveItem(stateConfig.cameras, idx, -1);
       renderCamerasEditor();
@@ -488,7 +484,7 @@ function renderCamerasEditor() {
     const downBtn = document.createElement('button');
     downBtn.type = 'button';
     downBtn.textContent = '↓';
-    downBtn.className = 'px-2 py-1 rounded border border-[var(--border)] text-xs cursor-pointer';
+    downBtn.className = 'ws-btn px-2 py-1 text-xs cursor-pointer';
     downBtn.addEventListener('click', () => {
       moveItem(stateConfig.cameras, idx, 1);
       renderCamerasEditor();
@@ -497,7 +493,8 @@ function renderCamerasEditor() {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.textContent = 'Remove';
-    delBtn.className = 'px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] text-xs font-semibold cursor-pointer';
+    delBtn.className =
+      'ws-btn px-2.5 py-1 text-xs font-semibold hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] cursor-pointer';
     delBtn.addEventListener('click', () => {
       stateConfig.cameras.splice(idx, 1);
       renderCamerasEditor();

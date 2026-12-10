@@ -14,116 +14,128 @@
   </script>
 </head>
 <body class="dashboard-body">
-  <div class="w-full max-w-[1400px] mx-auto p-2.5 sm:p-3.5 lg:h-dvh flex flex-col min-h-0">
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-3 lg:flex-1 lg:min-h-0">
+  <div class="w-full p-2 lg:h-dvh flex flex-col min-h-0">
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,32vw)] xl:grid-cols-[minmax(0,1fr)_minmax(380px,480px)] gap-2 lg:flex-1 lg:min-h-0">
 
-      <!-- Left Column: Hero Open/Closed Title, Offers, Links, Month Availability Calendar -->
-      <main class="rtu-panel chamfer-panel-corner rounded-xl p-3.5 sm:p-4 flex flex-col gap-2.5 min-h-0 lg:h-full">
+      <!-- Left Area: ~30% Status Banner, Compact Offers Bar, Bottom 2-Column Split (Links | Month Calendar) -->
+      <main class="flex flex-col gap-2 min-h-0 lg:h-full">
 
-        <!-- Hero Status Header -->
-        <header class="flex items-start justify-between gap-2 shrink-0">
-          <div class="min-w-0">
-            <p id="status-prefix" class="text-xs sm:text-sm font-bold tracking-wide text-[var(--muted)]">
+        <!-- Hero Status Banner (~1/4 to 1/3 of viewport height) -->
+        <header
+          id="status-banner"
+          class="ws-panel border-t-4 border-t-[var(--accent)] px-4 py-3 sm:px-5 sm:py-4 flex flex-col justify-between gap-2 shrink-0 lg:basis-[30%] lg:min-h-[185px]"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <p id="status-prefix" class="text-base sm:text-lg xl:text-xl font-bold text-[var(--muted)]">
               Groundlab is currently...
             </p>
-            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <div class="flex items-center gap-2">
-                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-[var(--muted)] shrink-0"></span>
-                <h1 id="status-headline" class="text-3xl sm:text-4xl xl:text-[2.5rem] font-black tracking-tight leading-none uppercase">
-                  ...
-                </h1>
-              </div>
-              <span id="status-context" class="text-xs sm:text-sm font-semibold text-[var(--ink)]"></span>
+
+            <div class="inline-flex items-center shrink-0">
+              <button
+                id="theme-toggle-btn"
+                type="button"
+                class="ws-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-r-none border-r-0"
+                aria-label="Toggle color theme"
+              >
+                <span id="theme-toggle-icon"></span>
+                <span id="theme-toggle-text">Dark</span>
+              </button>
+              <a
+                href="/admin"
+                class="ws-btn inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-l-none"
+              >
+                Admin
+              </a>
             </div>
-            <p id="regular-hours-line" class="mt-1 text-[11px] sm:text-xs text-[var(--muted)]"></p>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              id="theme-toggle-btn"
-              type="button"
-              class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-semibold text-[var(--ink)] transition-colors cursor-pointer"
-              aria-label="Toggle color theme"
+          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <h1
+              id="status-headline"
+              class="text-5xl sm:text-6xl xl:text-[4.5rem] font-black tracking-tight leading-none uppercase"
             >
-              <span id="theme-toggle-icon"></span>
-              <span id="theme-toggle-text">Dark</span>
-            </button>
-            <a
-              href="/admin"
-              class="inline-flex items-center px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)] text-[11px] font-semibold text-[var(--muted)] hover:text-[var(--accent)] transition-colors"
-            >
-              Admin
-            </a>
+              ...
+            </h1>
+            <div class="flex flex-col min-w-0">
+              <span id="status-context" class="text-sm sm:text-base xl:text-lg font-bold font-mono text-[var(--ink)]"></span>
+              <span id="regular-hours-line" class="text-xs sm:text-sm text-[var(--muted)]"></span>
+            </div>
           </div>
+
+          <div
+            id="announcement-banner"
+            class="hidden border border-[var(--accent)] border-l-4 bg-[var(--accent-tint)] px-3 py-1 rounded-[2px] text-xs sm:text-sm font-semibold text-[var(--ink)]"
+            role="status"
+          ></div>
         </header>
 
-        <!-- Optional Staff Announcement Banner -->
-        <div
-          id="announcement-banner"
-          class="hidden border-l-4 border-[var(--accent)] bg-[var(--accent-tint)] px-2.5 py-1.5 rounded-r text-xs font-medium text-[var(--ink)] shrink-0"
-          role="status"
-        ></div>
+        <!-- Compact Capabilities Strip -->
+        <p id="offers-line" class="ws-panel shrink-0 px-3 py-1.5 text-xs sm:text-[13px] text-[var(--ink)] leading-snug"></p>
 
-        <!-- Compact Capabilities Line -->
-        <p id="offers-line" class="shrink-0 px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-alt)] text-[11px] sm:text-xs text-[var(--ink)] leading-snug"></p>
+        <!-- Bottom Workspace Split: Direct Links (left) + Month Availability Calendar (right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] gap-2 lg:flex-1 lg:min-h-0">
 
-        <!-- Dynamic Quick Links -->
-        <section id="links-container" class="flex flex-col gap-2 shrink-0" aria-label="GroundLAB links"></section>
+          <!-- Direct Links Panels -->
+          <section id="links-container" class="flex flex-col gap-2 min-h-0 lg:h-full lg:overflow-y-auto thin-scroll" aria-label="GroundLAB links"></section>
 
-        <!-- Month-Wide Availability Calendar -->
-        <section class="flex-1 min-h-0 flex flex-col border border-[var(--border)] rounded-lg bg-[var(--card)] p-2.5" aria-label="Monthly availability calendar">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 shrink-0">
-            <div class="flex items-center gap-2.5">
-              <h2 id="calendar-month-label" class="text-xs sm:text-sm font-extrabold tracking-tight text-[var(--ink)]">
-                Availability
-              </h2>
-              <div class="flex items-center gap-2 text-[10px] font-semibold text-[var(--muted)]">
-                <span class="inline-flex items-center gap-1">
-                  <span class="w-2 h-2 rounded-xs bg-[var(--open-ink)]"></span>Open
-                </span>
-                <span class="inline-flex items-center gap-1">
-                  <span class="w-2 h-2 rounded-xs bg-[var(--maybe-dot)]"></span>Maybe
-                </span>
-                <span class="inline-flex items-center gap-1">
-                  <span class="w-2 h-2 rounded-xs bg-[var(--closed-ink)]"></span>Closed
-                </span>
+          <!-- Month-Wide Availability Calendar -->
+          <section class="ws-panel flex flex-col min-h-0 lg:h-full overflow-hidden" aria-label="Monthly availability calendar">
+            <div class="ws-panel-head px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-3">
+                <h2 id="calendar-month-label" class="text-xs sm:text-sm font-bold text-[var(--ink)]">
+                  Availability
+                </h2>
+                <div class="flex items-center gap-2 text-[10px] sm:text-[11px] font-semibold text-[var(--muted)]">
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2.5 h-2.5 border border-[var(--open-border)] bg-[var(--open-bg)] inline-block"></span>Open
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2.5 h-2.5 border border-[var(--maybe-border)] bg-[var(--maybe-bg)] inline-block"></span>Maybe
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="w-2.5 h-2.5 border border-[var(--closed-border)] bg-[var(--closed-bg)] inline-block"></span>Closed
+                  </span>
+                </div>
+              </div>
+
+              <div class="inline-flex items-center">
+                <button
+                  id="cal-prev-btn"
+                  type="button"
+                  class="ws-btn px-2.5 py-0.5 text-xs font-bold cursor-pointer rounded-r-none border-r-0"
+                  aria-label="Previous month"
+                >&lsaquo;</button>
+                <button
+                  id="cal-today-btn"
+                  type="button"
+                  class="ws-btn px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer rounded-none border-r-0"
+                >Today</button>
+                <button
+                  id="cal-next-btn"
+                  type="button"
+                  class="ws-btn px-2.5 py-0.5 text-xs font-bold cursor-pointer rounded-l-none"
+                  aria-label="Next month"
+                >&rsaquo;</button>
               </div>
             </div>
 
-            <div class="flex items-center gap-1">
-              <button
-                id="cal-prev-btn"
-                type="button"
-                class="px-2 py-0.5 text-xs font-bold rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
-                aria-label="Previous month"
-              >&lsaquo;</button>
-              <button
-                id="cal-today-btn"
-                type="button"
-                class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
-              >Today</button>
-              <button
-                id="cal-next-btn"
-                type="button"
-                class="px-2 py-0.5 text-xs font-bold rounded border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
-                aria-label="Next month"
-              >&rsaquo;</button>
+            <div class="p-2 flex flex-col flex-1 min-h-0">
+              <div class="grid grid-cols-7 gap-1 text-[11px] font-bold uppercase text-[var(--muted)] text-center mb-1 shrink-0">
+                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+              </div>
+
+              <div id="calendar-grid" class="grid grid-cols-7 gap-1 lg:flex-1 lg:min-h-0"></div>
             </div>
-          </div>
 
-          <div class="grid grid-cols-7 gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] text-center mb-1 shrink-0">
-            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
-          </div>
+            <div id="calendar-selected-detail" class="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--surface-alt)] text-xs font-mono text-[var(--ink)] truncate shrink-0"></div>
+          </section>
 
-          <div id="calendar-grid" class="grid grid-cols-7 gap-1 lg:flex-1 lg:min-h-0"></div>
-
-          <div id="calendar-selected-detail" class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[11px] sm:text-xs font-medium text-[var(--muted)] truncate shrink-0"></div>
-        </section>
+        </div>
 
       </main>
 
       <!-- Right Column: Live 3D Printer Camera Feeds -->
-      <aside class="rtu-panel chamfer-panel-corner rounded-xl p-2.5 sm:p-3 flex flex-col min-h-0 lg:h-full" aria-label="Live camera feeds">
+      <aside class="flex flex-col min-h-0 lg:h-full" aria-label="Live camera feeds">
         <div id="cameras-list" class="grid gap-2 lg:flex-1 lg:min-h-0"></div>
       </aside>
 
@@ -133,37 +145,34 @@
   <!-- Camera Lightbox Modal -->
   <div
     id="camera-modal"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-xs"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75"
     role="dialog"
     aria-modal="true"
     aria-labelledby="camera-modal-title"
   >
-    <div class="rtu-panel rounded-xl w-full max-w-5xl overflow-hidden shadow-2xl flex flex-col">
-      <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)] bg-[var(--surface-alt)]">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2 h-2 rounded-full bg-[var(--open-ink)] status-dot-live shrink-0"></span>
-          <h2 id="camera-modal-title" class="text-sm font-bold truncate">Printer Feed</h2>
-        </div>
+    <div class="ws-panel w-full max-w-5xl overflow-hidden flex flex-col">
+      <div class="ws-panel-head flex items-center justify-between gap-2 px-3 py-2">
+        <h2 id="camera-modal-title" class="text-sm font-bold font-mono truncate">Printer Feed</h2>
         <div class="flex items-center gap-1.5 shrink-0">
           <button
             id="camera-modal-prev"
             type="button"
-            class="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
+            class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer"
           >Prev</button>
           <button
             id="camera-modal-next"
             type="button"
-            class="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
+            class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer"
           >Next</button>
           <button
             id="camera-modal-reload"
             type="button"
-            class="px-2.5 py-1 text-xs font-semibold border border-[var(--border)] rounded bg-[var(--surface)] hover:border-[var(--accent)] cursor-pointer"
+            class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer"
           >Reload</button>
           <button
             id="camera-modal-close"
             type="button"
-            class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-[var(--accent)] text-[var(--accent-ink)] rounded hover:bg-[var(--accent-hover)] cursor-pointer"
+            class="ws-btn-primary px-2.5 py-1 text-xs font-bold cursor-pointer"
           >Close</button>
         </div>
       </div>

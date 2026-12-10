@@ -10,8 +10,8 @@ let currentCamerasSignature = '';
 let activeModalCameraIndex = -1;
 
 const els = {
+  statusBanner: document.getElementById('status-banner'),
   statusPrefix: document.getElementById('status-prefix'),
-  statusDot: document.getElementById('status-dot'),
   statusHeadline: document.getElementById('status-headline'),
   statusContext: document.getElementById('status-context'),
   regularHoursLine: document.getElementById('regular-hours-line'),
@@ -73,16 +73,19 @@ function renderStatus(status, site) {
 
   if (state === 'open') {
     els.statusHeadline.style.color = 'var(--open-ink)';
-    els.statusDot.style.backgroundColor = 'var(--open-ink)';
-    els.statusDot.classList.add('status-dot-live');
+    els.statusBanner.style.backgroundColor = 'var(--open-bg)';
+    els.statusBanner.style.borderColor = 'var(--open-border)';
+    els.statusBanner.style.borderTopColor = 'var(--open-ink)';
   } else if (state === 'tentative') {
     els.statusHeadline.style.color = 'var(--maybe-ink)';
-    els.statusDot.style.backgroundColor = 'var(--maybe-dot)';
-    els.statusDot.classList.add('status-dot-live');
+    els.statusBanner.style.backgroundColor = 'var(--maybe-bg)';
+    els.statusBanner.style.borderColor = 'var(--maybe-border)';
+    els.statusBanner.style.borderTopColor = 'var(--maybe-dot)';
   } else {
     els.statusHeadline.style.color = 'var(--closed-ink)';
-    els.statusDot.style.backgroundColor = 'var(--closed-ink)';
-    els.statusDot.classList.remove('status-dot-live');
+    els.statusBanner.style.backgroundColor = 'var(--closed-bg)';
+    els.statusBanner.style.borderColor = 'var(--closed-border)';
+    els.statusBanner.style.borderTopColor = 'var(--closed-ink)';
   }
 
   let context = '';
@@ -136,45 +139,42 @@ function renderLinkGroups(linkGroups) {
     if (!group || !Array.isArray(group.items) || group.items.length === 0) continue;
 
     const section = document.createElement('div');
+    section.className = 'ws-panel flex flex-col flex-1 min-h-0 overflow-hidden';
+
     const heading = document.createElement('h2');
-    heading.className = 'text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--muted)] mb-1';
+    heading.className = 'ws-panel-head px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-[var(--muted)] shrink-0';
     heading.textContent = group.label || 'Links';
     section.appendChild(heading);
 
     const list = document.createElement('div');
-    list.className =
-      group.layout === 'grid'
-        ? 'grid grid-cols-1 sm:grid-cols-2 gap-1.5'
-        : 'flex flex-col gap-1.5';
+    list.className = 'flex-1 min-h-0 flex flex-col divide-y divide-[var(--border)]';
 
     for (const item of group.items) {
       if (!isSafeUrl(item.url)) continue;
       const anchor = document.createElement('a');
       anchor.href = item.url;
       anchor.className =
-        'rtu-card group rounded-md px-2.5 py-1.5 flex items-center justify-between gap-2 text-left';
+        'flex-1 min-h-[54px] px-3.5 py-2.5 border-l-4 border-l-[var(--accent)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-left transition-colors';
 
       const left = document.createElement('span');
-      left.className = 'flex items-center gap-2 min-w-0';
+      left.className = 'flex items-center gap-3 min-w-0';
 
-      const iconWrap = document.createElement('span');
-      iconWrap.className =
-        'w-6 h-6 rounded bg-[var(--accent-tint)] text-[var(--accent)] flex items-center justify-center shrink-0';
-      iconWrap.appendChild(createIconSvg(item.icon || 'link', 'w-3.5 h-3.5'));
-      left.appendChild(iconWrap);
+      const iconSvg = createIconSvg(item.icon || 'link', 'w-5 h-5 text-[var(--accent)] shrink-0');
+      left.appendChild(iconSvg);
 
       const textWrap = document.createElement('span');
-      textWrap.className = 'flex items-baseline gap-1.5 min-w-0 truncate';
+      textWrap.className = 'flex items-center gap-2 min-w-0 flex-wrap';
 
       const titleSpan = document.createElement('span');
-      titleSpan.className = 'text-xs sm:text-[13px] font-semibold text-[var(--ink)] truncate';
+      titleSpan.className = 'text-base xl:text-lg font-bold text-[var(--ink)] truncate';
       titleSpan.textContent = item.label;
       textWrap.appendChild(titleSpan);
 
       if (item.meta) {
         const metaSpan = document.createElement('span');
-        metaSpan.className = 'text-[10px] font-medium text-[var(--muted)] truncate shrink-0';
-        metaSpan.textContent = `· ${item.meta}`;
+        metaSpan.className =
+          'text-[11px] font-mono px-1.5 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] rounded-[2px] text-[var(--muted)] shrink-0';
+        metaSpan.textContent = item.meta;
         textWrap.appendChild(metaSpan);
       }
 
@@ -182,8 +182,7 @@ function renderLinkGroups(linkGroups) {
       anchor.appendChild(left);
 
       const arrow = document.createElement('span');
-      arrow.className =
-        'text-xs font-bold text-[var(--muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all shrink-0';
+      arrow.className = 'text-lg font-mono font-bold text-[var(--muted)] shrink-0';
       arrow.textContent = '→';
       anchor.appendChild(arrow);
 
@@ -197,7 +196,7 @@ function renderLinkGroups(linkGroups) {
 
 function updateSelectedDayDetail(day) {
   if (!day) {
-    els.calendarSelectedDetail.textContent = 'Click any day to see hours or exception details.';
+    els.calendarSelectedDetail.textContent = 'Click any day to inspect hours or notes.';
     return;
   }
   const hours = day.tentative
@@ -206,8 +205,8 @@ function updateSelectedDayDetail(day) {
       ? `Open ${day.start}–${day.end}`
       : 'Closed';
   const note = day.reason ? ` — ${day.reason}` : '';
-  const todayTag = day.isToday ? ' (Today)' : '';
-  els.calendarSelectedDetail.textContent = `${day.dayLabel}, ${day.dateStr}${todayTag}: ${hours}${note}`;
+  const todayTag = day.isToday ? ' [TODAY]' : '';
+  els.calendarSelectedDetail.textContent = `${day.dayLabel} ${day.dateStr}${todayTag}: ${hours}${note}`;
 }
 
 function applyCalendarGridRows(rowCount) {
@@ -238,7 +237,7 @@ function renderCalendar(calendar) {
 
   for (let i = 0; i < calendar.firstWeekdayIndex; i += 1) {
     const empty = document.createElement('div');
-    empty.className = 'rounded bg-[var(--surface-alt)]/40 min-h-[38px] lg:min-h-0';
+    empty.className = 'border border-transparent bg-[var(--surface-alt)] rounded-[2px] min-h-[44px] lg:min-h-0';
     els.calendarGrid.appendChild(empty);
   }
 
@@ -250,7 +249,7 @@ function renderCalendar(calendar) {
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className =
-      'rounded border px-1 py-0.5 flex flex-col justify-between text-left transition-colors cursor-pointer min-h-[38px] lg:min-h-0 overflow-hidden';
+      'rounded-[2px] border px-1.5 py-1 flex flex-col justify-between text-left cursor-pointer min-h-[44px] lg:min-h-0 overflow-hidden';
     const hoursDesc = day.tentative
       ? `May be open (${day.start}–${day.end})`
       : day.open
@@ -273,51 +272,44 @@ function renderCalendar(calendar) {
       cell.style.backgroundColor = 'var(--open-bg)';
     } else {
       cell.style.borderColor = isSelected ? 'var(--ink)' : 'var(--border)';
-      cell.style.backgroundColor = 'var(--surface)';
+      cell.style.backgroundColor = 'var(--surface-alt)';
     }
 
     if (day.isToday) {
-      cell.classList.add('ring-2', 'ring-[var(--accent)]');
+      cell.style.outline = '2px solid var(--accent)';
+      cell.style.outlineOffset = '-1px';
     } else if (isSelected) {
-      cell.classList.add('ring-1', 'ring-[var(--ink)]');
+      cell.style.outline = '1px solid var(--ink)';
     }
 
     if (day.isPast && !day.isToday) {
-      cell.style.opacity = '0.68';
+      cell.style.opacity = '0.7';
     }
 
     const top = document.createElement('div');
     top.className = 'flex items-center justify-between gap-1 w-full';
 
     const num = document.createElement('span');
-    num.className = 'text-[11px] font-bold leading-none';
+    num.className = 'text-xs sm:text-sm font-bold leading-none';
     num.style.color = day.isToday ? 'var(--accent)' : 'var(--ink)';
     num.textContent = String(day.day);
     top.appendChild(num);
 
-    const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 rounded-full shrink-0';
-    dot.style.backgroundColor = isRedException
-      ? 'var(--closed-ink)'
-      : isYellow
-        ? 'var(--maybe-dot)'
-        : day.open
-          ? day.isException
-            ? 'var(--accent)'
-            : 'var(--open-ink)'
-          : 'var(--border)';
-    top.appendChild(dot);
+    if (day.isToday) {
+      const todayBadge = document.createElement('span');
+      todayBadge.className = 'text-[9px] font-mono font-bold uppercase text-[var(--accent)]';
+      todayBadge.textContent = 'NOW';
+      top.appendChild(todayBadge);
+    }
 
     const bottom = document.createElement('span');
-    bottom.className = 'text-[9px] font-mono leading-none truncate w-full';
+    bottom.className = 'text-[10px] font-mono leading-none truncate w-full';
     bottom.style.color = isRedException
       ? 'var(--closed-ink)'
       : isYellow
         ? 'var(--maybe-ink)'
         : day.open
-          ? day.isException
-            ? 'var(--accent)'
-            : 'var(--open-ink)'
+          ? 'var(--open-ink)'
           : 'var(--muted)';
     bottom.textContent = isYellow
       ? 'Maybe'
@@ -386,32 +378,26 @@ function renderCamerasIfChanged(cameras) {
 
   safeCameras.forEach((cam, index) => {
     const card = document.createElement('div');
-    card.className =
-      'rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col min-h-0 lg:h-full hover:border-[var(--accent)] transition-colors';
+    card.className = 'ws-panel overflow-hidden flex flex-col min-h-0 lg:h-full';
 
     const header = document.createElement('div');
-    header.className =
-      'px-2.5 py-1 bg-[var(--surface-alt)] border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0';
+    header.className = 'ws-panel-head px-2.5 py-1 flex items-center justify-between gap-2 shrink-0';
 
     const nameWrap = document.createElement('button');
     nameWrap.type = 'button';
     nameWrap.className =
-      'flex items-center gap-1.5 min-w-0 text-left text-xs font-bold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer';
+      'flex items-center gap-1.5 min-w-0 text-left text-xs font-mono font-bold text-[var(--ink)] hover:text-[var(--accent)] cursor-pointer';
     nameWrap.addEventListener('click', () => openCameraModal(index));
-
-    const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-[var(--open-ink)] status-dot-live shrink-0';
-    nameWrap.appendChild(dot);
 
     const nameText = document.createElement('span');
     nameText.className = 'truncate';
-    nameText.textContent = cam.name;
+    nameText.textContent = `CAM ${index + 1} · ${cam.name}`;
     nameWrap.appendChild(nameText);
 
     header.appendChild(nameWrap);
 
     const actions = document.createElement('div');
-    actions.className = 'flex items-center gap-0.5 shrink-0';
+    actions.className = 'flex items-center gap-1 shrink-0';
 
     const iframe = document.createElement('iframe');
     iframe.className = 'w-full h-full border-0 block';
@@ -421,20 +407,16 @@ function renderCamerasIfChanged(cameras) {
 
     const reloadBtn = document.createElement('button');
     reloadBtn.type = 'button';
-    reloadBtn.className =
-      'p-1 rounded hover:bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--accent)] transition-colors cursor-pointer';
-    reloadBtn.title = 'Reload stream';
+    reloadBtn.className = 'ws-btn px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer';
+    reloadBtn.textContent = 'Reload';
     reloadBtn.setAttribute('aria-label', `Reload ${cam.name}`);
-    reloadBtn.appendChild(createIconSvg('refresh', 'w-3.5 h-3.5'));
     reloadBtn.addEventListener('click', () => reloadIframe(iframe, cam.src));
 
     const expandBtn = document.createElement('button');
     expandBtn.type = 'button';
-    expandBtn.className =
-      'p-1 rounded hover:bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--accent)] transition-colors cursor-pointer';
-    expandBtn.title = 'Expand camera';
+    expandBtn.className = 'ws-btn px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer';
+    expandBtn.textContent = 'Expand';
     expandBtn.setAttribute('aria-label', `Expand ${cam.name}`);
-    expandBtn.appendChild(createIconSvg('expand', 'w-3.5 h-3.5'));
     expandBtn.addEventListener('click', () => openCameraModal(index));
 
     actions.appendChild(reloadBtn);
@@ -456,7 +438,7 @@ function openCameraModal(index) {
   if (!cams.length) return;
   activeModalCameraIndex = ((index % cams.length) + cams.length) % cams.length;
   const cam = cams[activeModalCameraIndex];
-  els.cameraModalTitle.textContent = cam.name;
+  els.cameraModalTitle.textContent = `CAM ${activeModalCameraIndex + 1} · ${cam.name}`;
   els.cameraModalIframe.src = cam.src;
   els.cameraModal.classList.remove('hidden');
 }
