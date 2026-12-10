@@ -234,13 +234,19 @@
                 <option value="custom">Green — Custom Hours</option>
               </select>
             </label>
-            <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-              <span>Hours (Custom / Yellow)</span>
+            <div class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+              <div class="flex items-center justify-between gap-2">
+                <span>Hours</span>
+                <label id="exc-all-day-wrap" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink)] cursor-pointer">
+                  <input id="exc-all-day" type="checkbox" checked class="w-3.5 h-3.5 accent-[var(--accent)]">
+                  <span>All day</span>
+                </label>
+              </div>
               <div class="flex items-center gap-1">
                 <input id="exc-start-time" type="time" value="14:30" disabled class="ws-input w-full px-1.5 py-1 text-xs disabled:opacity-45">
                 <input id="exc-end-time" type="time" value="18:30" disabled class="ws-input w-full px-1.5 py-1 text-xs disabled:opacity-45">
               </div>
-            </label>
+            </div>
             <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
               <span>Reason</span>
               <input id="exc-reason" type="text" maxlength="160" placeholder="Holiday / Event" class="ws-input px-2 py-1 text-xs">

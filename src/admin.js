@@ -52,6 +52,8 @@ const els = {
   excStartDate: document.getElementById('exc-start-date'),
   excEndDate: document.getElementById('exc-end-date'),
   excType: document.getElementById('exc-type'),
+  excAllDayWrap: document.getElementById('exc-all-day-wrap'),
+  excAllDay: document.getElementById('exc-all-day'),
   excStartTime: document.getElementById('exc-start-time'),
   excEndTime: document.getElementById('exc-end-time'),
   excReason: document.getElementById('exc-reason'),
@@ -165,7 +167,9 @@ function renderExceptions() {
         ? `${exc.start}–${exc.end}`
         : exc.type === 'tentative'
           ? `Maybe · ${exc.start}–${exc.end}`
-          : 'Closed';
+          : exc.allDay === false
+            ? `Closed · ${exc.start}–${exc.end}`
+            : 'Closed';
     left.appendChild(typeSpan);
 
     if (exc.reason) {
@@ -629,16 +633,28 @@ document.querySelectorAll('.override-btn').forEach((btn) => {
   });
 });
 
-els.excType.addEventListener('change', () => {
-  const needsHours = els.excType.value === 'custom' || els.excType.value === 'tentative';
-  els.excStartTime.disabled = !needsHours;
-  els.excEndTime.disabled = !needsHours;
-});
+function syncExceptionHourInputs() {
+  const type = els.excType.value;
+  if (type === 'closed') {
+    els.excAllDayWrap.classList.remove('hidden');
+    const allDay = els.excAllDay.checked;
+    els.excStartTime.disabled = allDay;
+    els.excEndTime.disabled = allDay;
+  } else {
+    els.excAllDayWrap.classList.add('hidden');
+    els.excStartTime.disabled = false;
+    els.excEndTime.disabled = false;
+  }
+}
+
+els.excType.addEventListener('change', syncExceptionHourInputs);
+els.excAllDay.addEventListener('change', syncExceptionHourInputs);
 
 els.addExceptionBtn.addEventListener('click', () => {
   const startDate = els.excStartDate.value;
   const endDate = els.excEndDate.value || startDate;
   const type = els.excType.value;
+  const allDay = type === 'closed' ? els.excAllDay.checked : false;
   const start = els.excStartTime.value || '14:30';
   const end = els.excEndTime.value || '18:30';
   const reason = els.excReason.value.trim();
@@ -651,7 +667,7 @@ els.addExceptionBtn.addEventListener('click', () => {
     showToast('End date must be on or after start date.', true);
     return;
   }
-  if ((type === 'custom' || type === 'tentative') && start >= end) {
+  if (!allDay && start >= end) {
     showToast('End time must be after start time.', true);
     return;
   }
@@ -661,6 +677,7 @@ els.addExceptionBtn.addEventListener('click', () => {
     startDate,
     endDate,
     type,
+    allDay,
     start,
     end,
     reason,

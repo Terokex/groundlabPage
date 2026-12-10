@@ -92,17 +92,10 @@ function renderStatus(status, site) {
   if (status.source === 'override') {
     context = status.reason;
   } else if (status.today) {
-    if (status.today.status === 'tentative') {
-      context =
-        state === 'tentative'
-          ? `Uncertain ${status.today.start}–${status.today.end}`
-          : `Tentative today ${status.today.start}–${status.today.end}`;
-      if (status.today.reason) context += ` · ${status.today.reason}`;
-    } else if (status.today.open) {
-      context = `Today ${status.today.start}–${status.today.end}`;
-      if (status.today.reason) context += ` · ${status.today.reason}`;
-    } else {
-      context = status.today.reason ? status.today.reason : 'Closed today';
+    context = status.today.summary || (status.today.open ? `Open ${status.today.start}–${status.today.end}` : 'Closed today');
+    const note = status.reason || status.today.reason;
+    if (note && !context.includes(note)) {
+      context += ` · ${note}`;
     }
   }
 
@@ -199,12 +192,14 @@ function updateSelectedDayDetail(day) {
     els.calendarSelectedDetail.textContent = 'Click any day to inspect hours or notes.';
     return;
   }
-  const hours = day.tentative
-    ? `May be open (${day.start}–${day.end})`
-    : day.open
-      ? `Open ${day.start}–${day.end}`
-      : 'Closed';
-  const note = day.reason ? ` — ${day.reason}` : '';
+  const hours =
+    day.summary ||
+    (day.tentative
+      ? `May be open (${day.start}–${day.end})`
+      : day.open
+        ? `Open ${day.start}–${day.end}`
+        : 'Closed');
+  const note = day.reason && !hours.includes(day.reason) ? ` — ${day.reason}` : '';
   const todayTag = day.isToday ? ' [TODAY]' : '';
   els.calendarSelectedDetail.textContent = `${day.dayLabel} ${day.dateStr}${todayTag}: ${hours}${note}`;
 }
@@ -250,12 +245,14 @@ function renderCalendar(calendar) {
     cell.type = 'button';
     cell.className =
       'rounded-[2px] border px-1.5 py-1 flex flex-col justify-between text-left cursor-pointer min-h-[44px] lg:min-h-0 overflow-hidden';
-    const hoursDesc = day.tentative
-      ? `May be open (${day.start}–${day.end})`
-      : day.open
-        ? `${day.start}–${day.end}`
-        : 'Closed';
-    cell.title = `${day.dayLabel}, ${day.dateStr}: ${hoursDesc}${day.reason ? ` — ${day.reason}` : ''}`;
+    const hoursDesc =
+      day.summary ||
+      (day.tentative
+        ? `May be open (${day.start}–${day.end})`
+        : day.open
+          ? `${day.start}–${day.end}`
+          : 'Closed');
+    cell.title = `${day.dayLabel}, ${day.dateStr}: ${hoursDesc}${day.reason && !hoursDesc.includes(day.reason) ? ` — ${day.reason}` : ''}`;
 
     const isSelected = day.dateStr === selectedDateStr;
     const isRedException = !day.open && !day.tentative && day.isException;
@@ -312,9 +309,13 @@ function renderCalendar(calendar) {
           ? 'var(--open-ink)'
           : 'var(--muted)';
     bottom.textContent = isYellow
-      ? 'Maybe'
+      ? day.open
+        ? 'Open/Maybe'
+        : 'Maybe'
       : day.open
-        ? `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}`
+        ? day.openSegmentCount > 1
+          ? 'Partial'
+          : `${day.start.slice(0, 5)}–${day.end.slice(0, 5)}`
         : day.isHoliday
           ? 'Holiday'
           : 'Closed';
