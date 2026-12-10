@@ -1,0 +1,19 @@
+{
+  "name": "testserver",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node app.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "pm2": "^7.1.2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.7"
+  }
+}
