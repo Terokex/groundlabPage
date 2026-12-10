@@ -147,14 +147,14 @@ function renderLinkGroups(linkGroups) {
     section.appendChild(heading);
 
     const list = document.createElement('div');
-    list.className = 'flex-1 min-h-0 flex flex-col divide-y divide-[var(--border)]';
+    list.className = 'p-2 flex flex-col gap-2 overflow-y-auto thin-scroll';
 
     for (const item of group.items) {
       if (!isSafeUrl(item.url)) continue;
       const anchor = document.createElement('a');
       anchor.href = item.url;
       anchor.className =
-        'flex-1 min-h-[54px] px-3.5 py-2.5 border-l-4 border-l-[var(--accent)] bg-[var(--surface)] hover:bg-[var(--surface-alt)] flex items-center justify-between gap-3 text-left transition-colors';
+        'ws-link-row shrink-0 px-3.5 py-3 flex items-center justify-between gap-3 text-left';
 
       const left = document.createElement('span');
       left.className = 'flex items-center gap-3 min-w-0';
