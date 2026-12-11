@@ -4,44 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Groundlab Admin</title>
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('groundlab_theme');
-        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-      } catch (e) {}
-    })();
-  </script>
 </head>
 <body class="dashboard-body min-h-screen overflow-y-auto">
-  <div class="max-w-5xl mx-auto px-3 py-4 sm:px-5 sm:py-6">
+  <div class="max-w-5xl mx-auto px-4 py-5 sm:px-6 sm:py-7">
 
     <!-- Top Navigation Bar -->
-    <header class="ws-panel border-t-4 border-t-[var(--accent)] px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <header class="pb-3 mb-5 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-base sm:text-lg font-bold leading-tight">Groundlab · Staff Admin</h1>
+        <h1 class="text-xl font-bold leading-tight text-[var(--ink)]">
+          Groundlab <span class="text-[var(--orange)]">Admin</span>
+        </h1>
         <p class="text-xs text-[var(--muted)]">Schedule overrides, holidays, links &amp; camera feeds</p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-3 text-xs sm:text-sm">
         <a
           href="/"
-          class="ws-btn px-2.5 py-1 text-xs font-semibold"
+          class="text-[var(--muted)] hover:text-[var(--orange)] underline underline-offset-4"
         >
-          ← Back to Groundlab
+          ← back to groundlab
         </a>
-        <button
-          id="admin-theme-toggle"
-          type="button"
-          class="ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer"
-        >
-          <span id="admin-theme-icon"></span>
-          <span id="admin-theme-text">Dark</span>
-        </button>
         <button
           id="logout-btn"
           type="button"
-          class="hidden ws-btn px-2.5 py-1 text-xs font-semibold hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] cursor-pointer"
+          class="hidden lab-btn px-3 py-1 text-xs font-medium cursor-pointer"
         >
           Log out
         </button>
@@ -51,39 +37,37 @@
     <!-- Toast Notification -->
     <div
       id="toast"
-      class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2.5 rounded-[3px] border text-xs sm:text-sm font-semibold"
+      class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2.5 rounded-[4px] border text-xs sm:text-sm font-medium"
       role="status"
     ></div>
 
     <!-- Unconfigured Notice -->
-    <section id="unconfigured-view" class="hidden ws-panel border-t-4 border-t-[var(--accent)] p-5 max-w-xl mx-auto">
+    <section id="unconfigured-view" class="hidden border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-5 max-w-xl mx-auto">
       <h2 class="text-base font-bold mb-2">Admin Password Not Configured</h2>
       <p class="text-sm text-[var(--muted)]">
-        To enable the GroundLAB staff panel, create a <code class="px-1 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] font-mono text-xs">.env</code> file in the project root with <code class="px-1 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] font-mono text-xs">ADMIN_PASSWORD=your-password</code> (see <code class="font-mono text-xs">.env.example</code>) and refresh this page.
+        To enable the GroundLAB staff panel, create a <code class="px-1.5 py-0.5 bg-[var(--bg)] border border-[var(--line)] rounded font-mono text-xs">.env</code> file in the project root with <code class="px-1.5 py-0.5 bg-[var(--bg)] border border-[var(--line)] rounded font-mono text-xs">ADMIN_PASSWORD=your-password</code> (see <code class="font-mono text-xs">.env.example</code>) and refresh this page.
       </p>
     </section>
 
     <!-- Login Card -->
-    <section id="login-view" class="hidden ws-panel max-w-md mx-auto overflow-hidden">
-      <div class="ws-panel-head px-4 py-2.5">
-        <h2 class="text-sm font-bold">Staff Sign In</h2>
-      </div>
-      <form id="login-form" class="p-4 flex flex-col gap-3">
-        <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
+    <section id="login-view" class="hidden border border-[var(--line)] bg-[var(--surface)] rounded-[4px] max-w-md mx-auto p-5">
+      <h2 class="text-base font-bold mb-3">Staff Sign In</h2>
+      <form id="login-form" class="flex flex-col gap-3">
+        <label class="flex flex-col gap-1 text-xs font-medium text-[var(--muted)]">
           <span>Admin Password</span>
           <input
             id="login-password"
             type="password"
             required
             autocomplete="current-password"
-            class="ws-input px-3 py-2 text-sm"
+            class="lab-input px-3 py-2 text-sm"
             placeholder="Enter staff password"
           >
         </label>
-        <p id="login-error" class="hidden text-xs font-semibold text-[var(--closed-ink)]"></p>
+        <p id="login-error" class="hidden text-xs font-medium text-[var(--closed-ink)]"></p>
         <button
           type="submit"
-          class="ws-btn-primary px-4 py-2 text-sm font-bold cursor-pointer"
+          class="lab-btn-orange px-4 py-2 text-sm font-semibold cursor-pointer"
         >
           Sign In
         </button>
@@ -91,233 +75,209 @@
     </section>
 
     <!-- Authenticated Admin Workspace -->
-    <main id="admin-view" class="hidden flex flex-col gap-4">
+    <main id="admin-view" class="hidden flex flex-col gap-5">
 
       <!-- 1. Live Status & Instant Override -->
-      <section class="ws-panel overflow-hidden">
-        <div class="ws-panel-head px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h2 class="text-sm font-bold">Current Status &amp; Instant Override</h2>
-          <div id="live-status-badge" class="px-2.5 py-0.5 border rounded-[2px] text-xs font-bold uppercase font-mono">
+          <div id="live-status-badge" class="px-2.5 py-0.5 border rounded-[4px] text-xs font-bold uppercase font-mono">
             Loading...
           </div>
         </div>
 
-        <div class="p-4">
-          <p id="live-status-meta" class="text-xs sm:text-sm text-[var(--muted)] mb-3 font-mono"></p>
+        <p id="live-status-meta" class="text-xs sm:text-sm text-[var(--muted)] mb-3 font-mono"></p>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-            <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
-              <span>Override Reason (shown on main page when Force Open/Closed is active)</span>
-              <input
-                id="override-reason"
-                type="text"
-                maxlength="200"
-                placeholder="e.g. Staff meeting until 16:00, or Open late for workshop"
-                class="ws-input px-2.5 py-1.5 text-sm"
-              >
-            </label>
-            <label class="flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--ink)] md:pt-5 cursor-pointer">
-              <input id="override-until-eod" type="checkbox" class="w-4 h-4 accent-[var(--accent)]" checked>
-              <span>Auto-clear override at end of today (Europe/Riga)</span>
-            </label>
-          </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <label class="flex flex-col gap-1 text-xs font-medium text-[var(--muted)]">
+            <span>Override Reason (shown on main page when Force Open/Closed is active)</span>
+            <input
+              id="override-reason"
+              type="text"
+              maxlength="200"
+              placeholder="e.g. Staff meeting until 16:00, or Open late for workshop"
+              class="lab-input px-2.5 py-1.5 text-sm"
+            >
+          </label>
+          <label class="flex items-center gap-2 text-xs sm:text-sm text-[var(--ink)] md:pt-5 cursor-pointer">
+            <input id="override-until-eod" type="checkbox" class="w-4 h-4 accent-[var(--orange)]" checked>
+            <span>Auto-clear override at end of today (Europe/Riga)</span>
+          </label>
+        </div>
 
-          <div class="flex flex-wrap gap-2">
-            <button
-              data-override-mode="auto"
-              type="button"
-              class="override-btn ws-btn px-3 py-1.5 text-xs font-bold cursor-pointer"
-            >
-              Follow Schedule (Auto)
-            </button>
-            <button
-              data-override-mode="open"
-              type="button"
-              class="override-btn px-3 py-1.5 rounded-[3px] border border-[var(--open-border)] bg-[var(--open-bg)] text-[var(--open-ink)] text-xs font-bold cursor-pointer"
-            >
-              Force Open Now
-            </button>
-            <button
-              data-override-mode="closed"
-              type="button"
-              class="override-btn px-3 py-1.5 rounded-[3px] border border-[var(--closed-border)] bg-[var(--closed-bg)] text-[var(--closed-ink)] text-xs font-bold cursor-pointer"
-            >
-              Force Closed Now
-            </button>
-          </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            data-override-mode="auto"
+            type="button"
+            class="override-btn lab-btn px-3 py-1.5 text-xs font-medium cursor-pointer"
+          >
+            Follow Schedule (Auto)
+          </button>
+          <button
+            data-override-mode="open"
+            type="button"
+            class="override-btn px-3 py-1.5 rounded-[4px] border border-[var(--open-border)] bg-[var(--open-bg)] text-[var(--open-ink)] text-xs font-semibold cursor-pointer"
+          >
+            Force Open Now
+          </button>
+          <button
+            data-override-mode="closed"
+            type="button"
+            class="override-btn px-3 py-1.5 rounded-[4px] border border-[var(--closed-border)] bg-[var(--closed-bg)] text-[var(--closed-ink)] text-xs font-semibold cursor-pointer"
+          >
+            Force Closed Now
+          </button>
         </div>
       </section>
 
       <!-- Save Bar -->
-      <div class="ws-panel border-l-4 border-l-[var(--accent)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-2 z-30">
+      <div class="border border-[var(--orange)] bg-[var(--surface)] rounded-[4px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-2 z-30">
         <span class="text-xs sm:text-sm text-[var(--muted)]">
           Changes below (announcement, exceptions, hours, lab name, links, cameras) save together.
         </span>
         <button
           id="save-all-btn"
           type="button"
-          class="ws-btn-primary px-4 py-1.5 text-xs sm:text-sm font-bold cursor-pointer"
+          class="lab-btn-orange px-4 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer"
         >
           Save All Changes
         </button>
       </div>
 
       <!-- 2. Announcement Banner -->
-      <section class="ws-panel overflow-hidden">
-        <div class="ws-panel-head px-4 py-2">
-          <h2 class="text-sm font-bold">Announcement Banner</h2>
-        </div>
-        <div class="p-4 flex flex-col gap-2.5">
-          <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold cursor-pointer">
-            <input id="ann-enabled" type="checkbox" class="w-4 h-4 accent-[var(--accent)]">
-            <span>Show announcement banner on the Groundlab page</span>
-          </label>
-          <input
-            id="ann-text"
-            type="text"
-            maxlength="300"
-            placeholder="e.g. CO2 laser maintenance on Thursday — 3D printers available as usual."
-            class="ws-input px-2.5 py-1.5 text-sm"
-          >
-        </div>
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4 flex flex-col gap-2.5">
+        <h2 class="text-sm font-bold">Announcement Banner</h2>
+        <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
+          <input id="ann-enabled" type="checkbox" class="w-4 h-4 accent-[var(--orange)]">
+          <span>Show announcement banner on the Groundlab page</span>
+        </label>
+        <input
+          id="ann-text"
+          type="text"
+          maxlength="300"
+          placeholder="e.g. CO2 laser maintenance on Thursday — 3D printers available as usual."
+          class="lab-input px-2.5 py-1.5 text-sm"
+        >
       </section>
 
       <!-- 3. Schedule Exceptions & Latvian Public Holidays -->
-      <section class="ws-panel overflow-hidden">
-        <div class="ws-panel-head px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold">Schedule Exceptions &amp; Holidays</h2>
-          </div>
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-bold">Schedule Exceptions &amp; Holidays</h2>
 
           <div class="flex items-center gap-1.5">
             <select
               id="holiday-year"
-              class="ws-input px-2 py-1 text-xs font-semibold"
+              class="lab-input px-2 py-1 text-xs"
             ></select>
             <button
               id="import-holidays-btn"
               type="button"
-              class="ws-btn px-2.5 py-1 text-xs font-bold text-[var(--accent)] cursor-pointer"
+              class="lab-btn px-2.5 py-1 text-xs font-medium text-[var(--orange)] cursor-pointer"
             >
               Import LV Public Holidays
             </button>
           </div>
         </div>
 
-        <div class="p-4">
-          <p class="text-xs text-[var(--muted)] mb-2.5">
-            Override dates with Red (Closed), Yellow (May be open), or Green (Custom hours). Red (Closed) overrides Yellow (Maybe) if ranges overlap.
-          </p>
+        <p class="text-xs text-[var(--muted)] mb-2.5">
+          Override dates with Red (Closed), Yellow (May be open), or Green (Custom hours). Red overrides Yellow if ranges overlap.
+        </p>
 
-          <div class="mb-3">
-            <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold cursor-pointer">
-              <input id="auto-lv-holidays" type="checkbox" class="w-4 h-4 accent-[var(--accent)]">
-              <span>Automatically close on Latvian national holidays (can still be overridden with custom hours below)</span>
-            </label>
-          </div>
-
-          <!-- Add Exception Form -->
-          <div class="p-3 border border-[var(--border)] bg-[var(--surface-alt)] rounded-[3px] mb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
-            <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-              <span>Start Date</span>
-              <input id="exc-start-date" type="date" class="ws-input px-2 py-1 text-xs">
-            </label>
-            <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-              <span>End Date (optional)</span>
-              <input id="exc-end-date" type="date" class="ws-input px-2 py-1 text-xs">
-            </label>
-            <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-              <span>Type</span>
-              <select id="exc-type" class="ws-input px-2 py-1 text-xs">
-                <option value="closed">Red — Closed</option>
-                <option value="tentative">Yellow — May / may not be open</option>
-                <option value="custom">Green — Custom Hours</option>
-              </select>
-            </label>
-            <div class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-              <div class="flex items-center justify-between gap-2">
-                <span>Hours</span>
-                <label id="exc-all-day-wrap" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink)] cursor-pointer">
-                  <input id="exc-all-day" type="checkbox" checked class="w-3.5 h-3.5 accent-[var(--accent)]">
-                  <span>All day</span>
-                </label>
-              </div>
-              <div class="flex items-center gap-1">
-                <input id="exc-start-time" type="time" value="14:30" disabled class="ws-input w-full px-1.5 py-1 text-xs disabled:opacity-45">
-                <input id="exc-end-time" type="time" value="18:30" disabled class="ws-input w-full px-1.5 py-1 text-xs disabled:opacity-45">
-              </div>
-            </div>
-            <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
-              <span>Reason</span>
-              <input id="exc-reason" type="text" maxlength="160" placeholder="Holiday / Event" class="ws-input px-2 py-1 text-xs">
-            </label>
-            <button
-              id="add-exception-btn"
-              type="button"
-              class="ws-btn-primary px-3 py-1.5 text-xs font-bold cursor-pointer"
-            >
-              Add Exception
-            </button>
-          </div>
-
-          <div id="exceptions-list" class="flex flex-col gap-1.5"></div>
+        <div class="mb-3">
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
+            <input id="auto-lv-holidays" type="checkbox" class="w-4 h-4 accent-[var(--orange)]">
+            <span>Automatically close on Latvian national holidays (can still be overridden with custom hours below)</span>
+          </label>
         </div>
+
+        <!-- Add Exception Form -->
+        <div class="p-3 border border-[var(--line)] bg-[var(--bg)] rounded-[4px] mb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+          <label class="flex flex-col gap-1 text-[11px] font-medium text-[var(--muted)]">
+            <span>Start Date</span>
+            <input id="exc-start-date" type="date" class="lab-input px-2 py-1 text-xs">
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-medium text-[var(--muted)]">
+            <span>End Date (optional)</span>
+            <input id="exc-end-date" type="date" class="lab-input px-2 py-1 text-xs">
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-medium text-[var(--muted)]">
+            <span>Type</span>
+            <select id="exc-type" class="lab-input px-2 py-1 text-xs">
+              <option value="closed">Red — Closed</option>
+              <option value="tentative">Yellow — May / may not be open</option>
+              <option value="custom">Green — Custom Hours</option>
+            </select>
+          </label>
+          <div class="flex flex-col gap-1 text-[11px] font-medium text-[var(--muted)]">
+            <div class="flex items-center justify-between gap-2">
+              <span>Hours</span>
+              <label id="exc-all-day-wrap" class="inline-flex items-center gap-1 text-[11px] text-[var(--ink)] cursor-pointer">
+                <input id="exc-all-day" type="checkbox" checked class="w-3.5 h-3.5 accent-[var(--orange)]">
+                <span>All day</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1">
+              <input id="exc-start-time" type="time" value="14:30" disabled class="lab-input w-full px-1.5 py-1 text-xs disabled:opacity-45">
+              <input id="exc-end-time" type="time" value="18:30" disabled class="lab-input w-full px-1.5 py-1 text-xs disabled:opacity-45">
+            </div>
+          </div>
+          <label class="flex flex-col gap-1 text-[11px] font-medium text-[var(--muted)]">
+            <span>Reason</span>
+            <input id="exc-reason" type="text" maxlength="160" placeholder="Holiday / Event" class="lab-input px-2 py-1 text-xs">
+          </label>
+          <button
+            id="add-exception-btn"
+            type="button"
+            class="lab-btn-orange px-3 py-1.5 text-xs font-semibold cursor-pointer"
+          >
+            Add
+          </button>
+        </div>
+
+        <div id="exceptions-list" class="flex flex-col gap-1.5"></div>
       </section>
 
       <!-- 4. Regular Weekly Hours -->
-      <section class="ws-panel overflow-hidden">
-        <div class="ws-panel-head px-4 py-2">
-          <h2 class="text-sm font-bold">Regular Weekly Hours (Europe/Riga)</h2>
-        </div>
-        <div class="p-4">
-          <div id="weekly-hours-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
-        </div>
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4">
+        <h2 class="text-sm font-bold mb-3">Regular Weekly Hours (Europe/Riga)</h2>
+        <div id="weekly-hours-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
       </section>
 
       <!-- 5. Lab Name & Capabilities -->
-      <section class="ws-panel overflow-hidden">
-        <div class="ws-panel-head px-4 py-2">
-          <h2 class="text-sm font-bold">Lab Name &amp; Capabilities</h2>
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4">
+        <h2 class="text-sm font-bold mb-3">Lab Name &amp; Capabilities</h2>
+        <div class="mb-3 max-w-md">
+          <label class="flex flex-col gap-1 text-xs font-medium text-[var(--muted)]">
+            <span>Lab Name (used in "Groundlab is currently...")</span>
+            <input id="site-name-input" type="text" maxlength="60" class="lab-input px-2.5 py-1.5 text-sm">
+          </label>
         </div>
-        <div class="p-4">
-          <div class="mb-3 max-w-md">
-            <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
-              <span>Lab Name (used in "Groundlab is currently...")</span>
-              <input id="site-name-input" type="text" maxlength="60" class="ws-input px-2.5 py-1.5 text-sm">
-            </label>
-          </div>
 
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase text-[var(--muted)]">"We offer" Items</span>
-            <button id="add-offer-btn" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">
-              + Add Offer
-            </button>
-          </div>
-          <div id="offers-editor" class="flex flex-col gap-1.5"></div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-[var(--muted)]">"We offer" Items</span>
+          <button id="add-offer-btn" type="button" class="lab-btn px-2.5 py-1 text-xs font-medium cursor-pointer">
+            + Add Offer
+          </button>
         </div>
+        <div id="offers-editor" class="flex flex-col gap-1.5"></div>
       </section>
 
       <!-- 6. Quick Links Editor -->
-      <section class="ws-panel overflow-hidden">
-        <div class="ws-panel-head px-4 py-2">
-          <h2 class="text-sm font-bold">Quick Links</h2>
-        </div>
-        <div class="p-4">
-          <div id="link-groups-editor" class="flex flex-col gap-4"></div>
-        </div>
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4">
+        <h2 class="text-sm font-bold mb-3">Quick Links</h2>
+        <div id="link-groups-editor" class="flex flex-col gap-4"></div>
       </section>
 
       <!-- 7. Live Cameras Editor -->
-      <section class="ws-panel overflow-hidden mb-6">
-        <div class="ws-panel-head px-4 py-2 flex items-center justify-between gap-2">
+      <section class="border border-[var(--line)] bg-[var(--surface)] rounded-[4px] p-4 mb-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-bold">Live Camera Feeds (go2rtc / HTTP)</h2>
-          <button id="add-camera-btn" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">
+          <button id="add-camera-btn" type="button" class="lab-btn px-2.5 py-1 text-xs font-medium cursor-pointer">
             + Add Camera
           </button>
         </div>
-        <div class="p-4">
-          <div id="cameras-editor" class="flex flex-col gap-2"></div>
-        </div>
+        <div id="cameras-editor" class="flex flex-col gap-2"></div>
       </section>
 
     </main>
