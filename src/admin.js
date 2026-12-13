@@ -448,20 +448,69 @@ function renderLinkGroups() {
   });
 }
 
+function createDefaultPrinterConfig() {
+  return {
+    type: 'none',
+    url: '',
+    authType: 'digest',
+    username: 'maker',
+    password: '',
+    apiKey: '',
+    hasPassword: false,
+    hasApiKey: false,
+    host: '',
+    port: 8883,
+    serial: '',
+    accessCode: '',
+    hasAccessCode: false,
+  };
+}
+
+async function runPrinterTest(testBtn, testResult, payload, label) {
+  testBtn.disabled = true;
+  testBtn.textContent = 'Testing...';
+  testResult.classList.remove('hidden');
+  testResult.style.color = 'var(--muted)';
+  testResult.textContent = `Connecting to ${label}...`;
+
+  try {
+    const data = await apiJson('/api/admin/printers/test', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const st = data.status || {};
+    if (data.ok) {
+      const parts = [`Connected: ${st.state || 'OK'}`];
+      if (st.error) parts.push(st.error);
+      if (typeof st.progress === 'number') parts.push(`${Math.round(st.progress)}%`);
+      if (typeof st.tempNozzle === 'number') parts.push(`Nozzle ${Math.round(st.tempNozzle)}°C`);
+      if (typeof st.tempBed === 'number') parts.push(`Bed ${Math.round(st.tempBed)}°C`);
+      testResult.style.color = st.tone === 'error' ? 'var(--closed-ink)' : 'var(--open-ink)';
+      testResult.textContent = parts.join(' · ');
+    } else {
+      testResult.style.color = 'var(--closed-ink)';
+      testResult.textContent = st.error || 'Printer unreachable';
+    }
+  } catch (err) {
+    testResult.style.color = 'var(--closed-ink)';
+    testResult.textContent = err.message;
+  } finally {
+    testBtn.disabled = false;
+    testBtn.textContent = 'Test';
+  }
+}
+
 function renderCamerasEditor() {
   els.camerasEditor.innerHTML = '';
   stateConfig.cameras.forEach((cam, idx) => {
-    if (!cam.printer || typeof cam.printer !== 'object') {
-      cam.printer = {
-        url: '',
-        authType: 'digest',
-        username: 'maker',
-        password: '',
-        apiKey: '',
-        hasPassword: false,
-        hasApiKey: false,
-      };
+    const basePrinter = createDefaultPrinterConfig();
+    if (cam.printer && typeof cam.printer === 'object') {
+      Object.assign(basePrinter, cam.printer);
+      if (!['none', 'prusa', 'bambu'].includes(basePrinter.type)) {
+        basePrinter.type = basePrinter.url ? 'prusa' : basePrinter.host ? 'bambu' : 'none';
+      }
     }
+    cam.printer = basePrinter;
 
     const box = document.createElement('div');
     box.className =
@@ -528,143 +577,237 @@ function renderCamerasEditor() {
     row.appendChild(btns);
     box.appendChild(row);
 
-    const prusaRow = document.createElement('div');
-    prusaRow.className =
-      'grid grid-cols-1 md:grid-cols-[1.4fr_0.8fr_1.4fr_auto] gap-2 items-center pt-2 border-t border-[var(--border)]';
+    const typeBar = document.createElement('div');
+    typeBar.className = 'flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]';
 
-    const prusaUrlEl = document.createElement('input');
-    prusaUrlEl.type = 'text';
-    prusaUrlEl.value = cam.printer.url || '';
-    prusaUrlEl.placeholder = 'PrusaLink URL (e.g. http://192.168.1.50)';
-    prusaUrlEl.className = 'ws-input px-2.5 py-1 text-xs font-mono';
-    prusaUrlEl.addEventListener('input', () => {
-      cam.printer.url = prusaUrlEl.value;
-    });
+    const typeLabel = document.createElement('span');
+    typeLabel.className = 'text-xs font-semibold text-[var(--muted)]';
+    typeLabel.textContent = 'Printer Status:';
 
-    const authSelect = document.createElement('select');
-    authSelect.className = 'ws-input px-2 py-1 text-xs';
+    const typeSelect = document.createElement('select');
+    typeSelect.className = 'ws-input px-2 py-1 text-xs font-semibold';
     for (const [val, label] of [
-      ['digest', 'Digest Auth'],
-      ['apiKey', 'API Key'],
-      ['none', 'No Auth'],
+      ['none', 'None (camera only)'],
+      ['prusa', 'Prusa (PrusaLink)'],
+      ['bambu', 'Bambu Lab (Local MQTT)'],
     ]) {
       const opt = document.createElement('option');
       opt.value = val;
       opt.textContent = label;
-      opt.selected = (cam.printer.authType || 'digest') === val;
-      authSelect.appendChild(opt);
+      opt.selected = cam.printer.type === val;
+      typeSelect.appendChild(opt);
     }
 
-    const credsWrap = document.createElement('div');
-    credsWrap.className = 'flex items-center gap-1.5 min-w-0';
+    typeBar.appendChild(typeLabel);
+    typeBar.appendChild(typeSelect);
+    box.appendChild(typeBar);
 
-    function renderCredInputs() {
-      credsWrap.innerHTML = '';
-      const mode = cam.printer.authType || 'digest';
-      if (mode === 'digest') {
-        const userEl = document.createElement('input');
-        userEl.type = 'text';
-        userEl.value = cam.printer.username || 'maker';
-        userEl.placeholder = 'Username (maker)';
-        userEl.className = 'ws-input w-28 px-2 py-1 text-xs font-mono';
-        userEl.addEventListener('input', () => {
-          cam.printer.username = userEl.value;
-        });
-
-        const passEl = document.createElement('input');
-        passEl.type = 'password';
-        passEl.value = cam.printer.password || '';
-        passEl.placeholder = cam.printer.hasPassword
-          ? 'Saved (blank to keep)'
-          : 'PrusaLink password';
-        passEl.autocomplete = 'new-password';
-        passEl.className = 'ws-input flex-1 min-w-0 px-2 py-1 text-xs font-mono';
-        passEl.addEventListener('input', () => {
-          cam.printer.password = passEl.value;
-        });
-
-        credsWrap.appendChild(userEl);
-        credsWrap.appendChild(passEl);
-      } else if (mode === 'apiKey') {
-        const keyEl = document.createElement('input');
-        keyEl.type = 'password';
-        keyEl.value = cam.printer.apiKey || '';
-        keyEl.placeholder = cam.printer.hasApiKey
-          ? 'Saved API key (blank to keep)'
-          : 'X-Api-Key';
-        keyEl.autocomplete = 'new-password';
-        keyEl.className = 'ws-input w-full px-2 py-1 text-xs font-mono';
-        keyEl.addEventListener('input', () => {
-          cam.printer.apiKey = keyEl.value;
-        });
-
-        credsWrap.appendChild(keyEl);
-      } else {
-        const noneLabel = document.createElement('span');
-        noneLabel.className = 'text-xs text-[var(--muted)] italic';
-        noneLabel.textContent = 'No credentials required';
-        credsWrap.appendChild(noneLabel);
-      }
-    }
-
-    authSelect.addEventListener('change', () => {
-      cam.printer.authType = authSelect.value;
-      renderCredInputs();
-    });
-    renderCredInputs();
-
+    const printerConfigWrap = document.createElement('div');
     const testResult = document.createElement('div');
     testResult.className = 'hidden text-xs font-mono px-1';
 
-    const testBtn = document.createElement('button');
-    testBtn.type = 'button';
-    testBtn.textContent = 'Test';
-    testBtn.className = 'ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer';
-    testBtn.addEventListener('click', async () => {
-      testBtn.disabled = true;
-      testBtn.textContent = 'Testing...';
-      testResult.classList.remove('hidden');
-      testResult.style.color = 'var(--muted)';
-      testResult.textContent = 'Connecting to PrusaLink...';
+    function renderPrinterConfig() {
+      printerConfigWrap.innerHTML = '';
+      testResult.classList.add('hidden');
+      testResult.textContent = '';
 
-      try {
-        const data = await apiJson('/api/admin/printers/test', {
-          method: 'POST',
-          body: JSON.stringify({
-            cameraId: cam.id,
-            url: cam.printer.url,
-            authType: cam.printer.authType,
-            username: cam.printer.username,
-            password: cam.printer.password,
-            apiKey: cam.printer.apiKey,
-          }),
-        });
-        const st = data.status || {};
-        if (data.ok) {
-          const parts = [`Connected: ${st.state || 'OK'}`];
-          if (typeof st.progress === 'number') parts.push(`${Math.round(st.progress)}%`);
-          if (typeof st.tempNozzle === 'number') parts.push(`Nozzle ${Math.round(st.tempNozzle)}°C`);
-          if (typeof st.tempBed === 'number') parts.push(`Bed ${Math.round(st.tempBed)}°C`);
-          testResult.style.color = 'var(--open-ink)';
-          testResult.textContent = parts.join(' · ');
-        } else {
-          testResult.style.color = 'var(--closed-ink)';
-          testResult.textContent = st.error || 'Printer unreachable';
-        }
-      } catch (err) {
-        testResult.style.color = 'var(--closed-ink)';
-        testResult.textContent = err.message;
-      } finally {
-        testBtn.disabled = false;
-        testBtn.textContent = 'Test';
+      if (cam.printer.type === 'none') {
+        printerConfigWrap.className = 'hidden';
+        return;
       }
-    });
 
-    prusaRow.appendChild(prusaUrlEl);
-    prusaRow.appendChild(authSelect);
-    prusaRow.appendChild(credsWrap);
-    prusaRow.appendChild(testBtn);
-    box.appendChild(prusaRow);
+      if (cam.printer.type === 'prusa') {
+        printerConfigWrap.className =
+          'grid grid-cols-1 md:grid-cols-[1.4fr_0.8fr_1.4fr_auto] gap-2 items-center';
+
+        const prusaUrlEl = document.createElement('input');
+        prusaUrlEl.type = 'text';
+        prusaUrlEl.value = cam.printer.url || '';
+        prusaUrlEl.placeholder = 'PrusaLink URL (e.g. http://192.168.1.50)';
+        prusaUrlEl.className = 'ws-input px-2.5 py-1 text-xs font-mono';
+        prusaUrlEl.addEventListener('input', () => {
+          cam.printer.url = prusaUrlEl.value;
+        });
+
+        const authSelect = document.createElement('select');
+        authSelect.className = 'ws-input px-2 py-1 text-xs';
+        for (const [val, label] of [
+          ['digest', 'Digest Auth'],
+          ['apiKey', 'API Key'],
+          ['none', 'No Auth'],
+        ]) {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = label;
+          opt.selected = (cam.printer.authType || 'digest') === val;
+          authSelect.appendChild(opt);
+        }
+
+        const credsWrap = document.createElement('div');
+        credsWrap.className = 'flex items-center gap-1.5 min-w-0';
+
+        function renderCredInputs() {
+          credsWrap.innerHTML = '';
+          const mode = cam.printer.authType || 'digest';
+          if (mode === 'digest') {
+            const userEl = document.createElement('input');
+            userEl.type = 'text';
+            userEl.value = cam.printer.username || 'maker';
+            userEl.placeholder = 'Username (maker)';
+            userEl.className = 'ws-input w-28 px-2 py-1 text-xs font-mono';
+            userEl.addEventListener('input', () => {
+              cam.printer.username = userEl.value;
+            });
+
+            const passEl = document.createElement('input');
+            passEl.type = 'password';
+            passEl.value = cam.printer.password || '';
+            passEl.placeholder = cam.printer.hasPassword
+              ? 'Saved (blank to keep)'
+              : 'PrusaLink password';
+            passEl.autocomplete = 'new-password';
+            passEl.className = 'ws-input flex-1 min-w-0 px-2 py-1 text-xs font-mono';
+            passEl.addEventListener('input', () => {
+              cam.printer.password = passEl.value;
+            });
+
+            credsWrap.appendChild(userEl);
+            credsWrap.appendChild(passEl);
+          } else if (mode === 'apiKey') {
+            const keyEl = document.createElement('input');
+            keyEl.type = 'password';
+            keyEl.value = cam.printer.apiKey || '';
+            keyEl.placeholder = cam.printer.hasApiKey
+              ? 'Saved API key (blank to keep)'
+              : 'X-Api-Key';
+            keyEl.autocomplete = 'new-password';
+            keyEl.className = 'ws-input w-full px-2 py-1 text-xs font-mono';
+            keyEl.addEventListener('input', () => {
+              cam.printer.apiKey = keyEl.value;
+            });
+
+            credsWrap.appendChild(keyEl);
+          } else {
+            const noneLabel = document.createElement('span');
+            noneLabel.className = 'text-xs text-[var(--muted)] italic';
+            noneLabel.textContent = 'No credentials required';
+            credsWrap.appendChild(noneLabel);
+          }
+        }
+
+        authSelect.addEventListener('change', () => {
+          cam.printer.authType = authSelect.value;
+          renderCredInputs();
+        });
+        renderCredInputs();
+
+        const testBtn = document.createElement('button');
+        testBtn.type = 'button';
+        testBtn.textContent = 'Test';
+        testBtn.className = 'ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer';
+        testBtn.addEventListener('click', () => {
+          runPrinterTest(
+            testBtn,
+            testResult,
+            {
+              cameraId: cam.id,
+              type: 'prusa',
+              url: cam.printer.url,
+              authType: cam.printer.authType,
+              username: cam.printer.username,
+              password: cam.printer.password,
+              apiKey: cam.printer.apiKey,
+            },
+            'PrusaLink'
+          );
+        });
+
+        printerConfigWrap.appendChild(prusaUrlEl);
+        printerConfigWrap.appendChild(authSelect);
+        printerConfigWrap.appendChild(credsWrap);
+        printerConfigWrap.appendChild(testBtn);
+        return;
+      }
+
+      printerConfigWrap.className =
+        'grid grid-cols-1 md:grid-cols-[1.2fr_0.5fr_1.1fr_1fr_auto] gap-2 items-center';
+
+      const hostEl = document.createElement('input');
+      hostEl.type = 'text';
+      hostEl.value = cam.printer.host || '';
+      hostEl.placeholder = 'Printer IP / Host (e.g. 192.168.1.60)';
+      hostEl.className = 'ws-input px-2.5 py-1 text-xs font-mono';
+      hostEl.addEventListener('input', () => {
+        cam.printer.host = hostEl.value;
+      });
+
+      const portEl = document.createElement('input');
+      portEl.type = 'number';
+      portEl.min = '1';
+      portEl.max = '65535';
+      portEl.value = String(cam.printer.port || 8883);
+      portEl.placeholder = '8883';
+      portEl.className = 'ws-input px-2 py-1 text-xs font-mono';
+      portEl.addEventListener('input', () => {
+        const parsed = Number(portEl.value);
+        cam.printer.port = Number.isInteger(parsed) && parsed > 0 ? parsed : 8883;
+      });
+
+      const serialEl = document.createElement('input');
+      serialEl.type = 'text';
+      serialEl.value = cam.printer.serial || '';
+      serialEl.placeholder = 'Serial (e.g. 01P00A...)';
+      serialEl.className = 'ws-input px-2.5 py-1 text-xs font-mono';
+      serialEl.addEventListener('input', () => {
+        cam.printer.serial = serialEl.value;
+      });
+
+      const accessEl = document.createElement('input');
+      accessEl.type = 'password';
+      accessEl.value = cam.printer.accessCode || '';
+      accessEl.placeholder = cam.printer.hasAccessCode
+        ? 'Saved (blank to keep)'
+        : 'LAN Access Code';
+      accessEl.autocomplete = 'new-password';
+      accessEl.className = 'ws-input px-2.5 py-1 text-xs font-mono';
+      accessEl.addEventListener('input', () => {
+        cam.printer.accessCode = accessEl.value;
+      });
+
+      const testBtn = document.createElement('button');
+      testBtn.type = 'button';
+      testBtn.textContent = 'Test';
+      testBtn.className = 'ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer';
+      testBtn.addEventListener('click', () => {
+        runPrinterTest(
+          testBtn,
+          testResult,
+          {
+            cameraId: cam.id,
+            type: 'bambu',
+            host: cam.printer.host,
+            port: cam.printer.port,
+            serial: cam.printer.serial,
+            accessCode: cam.printer.accessCode,
+          },
+          'Bambu Lab'
+        );
+      });
+
+      printerConfigWrap.appendChild(hostEl);
+      printerConfigWrap.appendChild(portEl);
+      printerConfigWrap.appendChild(serialEl);
+      printerConfigWrap.appendChild(accessEl);
+      printerConfigWrap.appendChild(testBtn);
+    }
+
+    typeSelect.addEventListener('change', () => {
+      cam.printer.type = typeSelect.value;
+      renderPrinterConfig();
+    });
+    renderPrinterConfig();
+
+    box.appendChild(printerConfigWrap);
     box.appendChild(testResult);
 
     els.camerasEditor.appendChild(box);
@@ -872,15 +1015,7 @@ els.addCameraBtn.addEventListener('click', () => {
     id: `cam_${Date.now()}`,
     name: 'New Printer',
     src: '/go2rtc/stream.html?src=printer&mode=mse&media=video',
-    printer: {
-      url: '',
-      authType: 'digest',
-      username: 'maker',
-      password: '',
-      apiKey: '',
-      hasPassword: false,
-      hasApiKey: false,
-    },
+    printer: createDefaultPrinterConfig(),
   });
   renderCamerasEditor();
 });

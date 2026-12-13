@@ -11,7 +11,7 @@ const {
   endOfTodayRigaIso,
 } = require('./lib/schedule');
 const auth = require('./lib/auth');
-const prusalink = require('./lib/prusalink');
+const printers = require('./lib/printers');
 
 loadEnv();
 
@@ -144,15 +144,15 @@ async function handleApiRequest(req, res) {
       site: config.site,
       linkGroups: config.linkGroups,
       cameras: store.sanitizeCamerasForPublic(config.cameras),
-      printerStatuses: prusalink.getCachedStatuses(config.cameras),
+      printerStatuses: printers.getCachedStatuses(config.cameras),
     });
     return true;
   }
 
   if (pathname === '/api/printers' && method === 'GET') {
     const config = store.readConfig();
-    const printers = await prusalink.getFreshStatuses(config.cameras);
-    sendJson(res, 200, { printers });
+    const statuses = await printers.getFreshStatuses(config.cameras);
+    sendJson(res, 200, { printers: statuses });
     return true;
   }
 
@@ -249,7 +249,7 @@ async function handleApiRequest(req, res) {
       const existing = store.readConfig();
       const merged = store.mergePreservedSecrets(payload, existing);
       const saved = store.writeConfig(merged);
-      prusalink.invalidateAndRefresh(saved.cameras);
+      printers.invalidateAndRefresh(saved.cameras);
       sendJson(res, 200, {
         config: store.sanitizeConfigForAdmin(saved),
         status: computeStatus(saved),
@@ -259,6 +259,58 @@ async function handleApiRequest(req, res) {
 
     if (pathname === '/api/admin/printers/test' && method === 'POST') {
       const body = await readJsonBody(req);
+      const cameraId = typeof body.cameraId === 'string' ? body.cameraId.trim() : '';
+      const printerType = body.type === 'bambu' ? 'bambu' : body.type === 'none' ? 'none' : 'prusa';
+
+      if (printerType === 'none') {
+        sendJson(res, 400, { error: 'Select Prusa or Bambu Lab before testing.' });
+        return true;
+      }
+
+      const existingCam = cameraId
+        ? (store.readConfig().cameras || []).find((c) => c && c.id === cameraId)
+        : null;
+      const existingPrinter = existingCam && existingCam.printer ? existingCam.printer : {};
+
+      if (printerType === 'bambu') {
+        const host = typeof body.host === 'string' ? body.host.trim().slice(0, 128) : '';
+        if (!store.isValidHost(host)) {
+          sendJson(res, 400, { error: 'Enter a valid Bambu Lab printer IP or hostname.' });
+          return true;
+        }
+        const rawPort =
+          body.port !== undefined && body.port !== '' && body.port !== null
+            ? Number(body.port)
+            : 8883;
+        if (!Number.isInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
+          sendJson(res, 400, { error: 'Enter a valid MQTTS port (1–65535).' });
+          return true;
+        }
+        const serial = typeof body.serial === 'string' ? body.serial.trim().slice(0, 64) : '';
+        if (!serial || !/^[A-Za-z0-9_-]+$/.test(serial)) {
+          sendJson(res, 400, { error: 'Enter a valid Bambu Lab serial number.' });
+          return true;
+        }
+        let accessCode =
+          typeof body.accessCode === 'string' ? body.accessCode.trim().slice(0, 64) : '';
+        if (!accessCode && existingPrinter.accessCode) {
+          accessCode = existingPrinter.accessCode;
+        }
+
+        const result = await printers.testPrinterConnection(cameraId || 'test', {
+          type: 'bambu',
+          host,
+          port: rawPort,
+          serial,
+          accessCode,
+        });
+        sendJson(res, 200, {
+          ok: Boolean(result.online),
+          status: result,
+        });
+        return true;
+      }
+
       const url = typeof body.url === 'string' ? body.url.trim().replace(/\/+$/, '') : '';
       if (!store.isValidHttpUrl(url)) {
         sendJson(res, 400, { error: 'Enter a valid http:// or https:// PrusaLink URL.' });
@@ -275,21 +327,15 @@ async function handleApiRequest(req, res) {
       let password = typeof body.password === 'string' ? body.password.slice(0, 128) : '';
       let apiKey = typeof body.apiKey === 'string' ? body.apiKey.slice(0, 128) : '';
 
-      const cameraId = typeof body.cameraId === 'string' ? body.cameraId.trim() : '';
-      if (cameraId && (!password || !apiKey)) {
-        const config = store.readConfig();
-        const existingCam = (config.cameras || []).find((c) => c && c.id === cameraId);
-        if (existingCam && existingCam.printer) {
-          if (!password && existingCam.printer.password) {
-            password = existingCam.printer.password;
-          }
-          if (!apiKey && existingCam.printer.apiKey) {
-            apiKey = existingCam.printer.apiKey;
-          }
-        }
+      if (!password && existingPrinter.password) {
+        password = existingPrinter.password;
+      }
+      if (!apiKey && existingPrinter.apiKey) {
+        apiKey = existingPrinter.apiKey;
       }
 
-      const result = await prusalink.fetchPrinterStatus(cameraId || 'test', {
+      const result = await printers.testPrinterConnection(cameraId || 'test', {
+        type: 'prusa',
         url,
         authType,
         username,
@@ -386,7 +432,7 @@ async function handleApiRequest(req, res) {
 function createAppServer(options = {}) {
   const distDir = options.distDir || path.join(__dirname, 'dist');
   store.ensureDataFile();
-  prusalink.startBackgroundPoller(() => store.readConfig().cameras);
+  printers.startManager(() => store.readConfig().cameras);
 
   return http.createServer(async (req, res) => {
     try {

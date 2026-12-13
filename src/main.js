@@ -405,6 +405,7 @@ function formatTooltip(st) {
   const parts = [];
   const badgeText = formatBadgeText(st);
   if (badgeText) parts.push(badgeText);
+  if (st.error) parts.push(st.error);
   if (st.jobName) parts.push(st.jobName);
   const noz = formatTempPair(st.tempNozzle, st.targetNozzle);
   if (noz) parts.push(`Nozzle ${noz}`);
@@ -437,6 +438,10 @@ function updateCameraModalStatus() {
   leftSpan.className = 'truncate font-semibold';
   if (!st.online) {
     leftSpan.textContent = st.error || 'Printer unreachable';
+  } else if (st.error && st.jobName) {
+    leftSpan.textContent = `Job: ${st.jobName} · ${st.error}`;
+  } else if (st.error) {
+    leftSpan.textContent = st.error;
   } else if (st.jobName) {
     leftSpan.textContent = `Job: ${st.jobName}`;
   } else {
