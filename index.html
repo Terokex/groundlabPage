@@ -150,9 +150,12 @@
     aria-modal="true"
     aria-labelledby="camera-modal-title"
   >
-    <div class="ws-panel w-full max-w-5xl overflow-hidden flex flex-col">
-      <div class="ws-panel-head flex items-center justify-between gap-2 px-3 py-2">
-        <h2 id="camera-modal-title" class="text-sm font-bold font-mono truncate">Printer Feed</h2>
+    <div id="camera-modal-panel" class="ws-panel camera-card w-full max-w-5xl overflow-hidden flex flex-col">
+      <div class="ws-panel-head camera-card-head flex items-center justify-between gap-2 px-3 py-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 id="camera-modal-title" class="text-sm font-bold font-mono truncate">Printer Feed</h2>
+          <span id="camera-modal-badge" class="camera-status-pill hidden"></span>
+        </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button
             id="camera-modal-prev"
@@ -176,6 +179,7 @@
           >Close</button>
         </div>
       </div>
+      <div id="camera-modal-meta" class="hidden px-3 py-1.5 border-b border-[var(--border)] bg-[var(--surface-alt)] text-xs font-mono text-[var(--ink)] flex flex-wrap items-center justify-between gap-x-4 gap-y-1"></div>
       <div class="w-full aspect-video bg-black">
         <iframe
           id="camera-modal-iframe"

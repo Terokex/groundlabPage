@@ -23,6 +23,22 @@
   --closed-ink: #991b1b;
   --closed-bg: #fee2e2;
   --closed-border: #fca5a5;
+  --printer-ready-frame: #16a34a;
+  --printer-ready-bg: #dcfce7;
+  --printer-ready-border: #86efac;
+  --printer-ready-ink: #166534;
+  --printer-printing-frame: #2563eb;
+  --printer-printing-bg: #dbeafe;
+  --printer-printing-border: #93c5fd;
+  --printer-printing-ink: #1e40af;
+  --printer-amber-frame: #d97706;
+  --printer-amber-bg: #fef9c3;
+  --printer-amber-border: #facc15;
+  --printer-amber-ink: #854d0e;
+  --printer-error-frame: #dc2626;
+  --printer-error-bg: #fee2e2;
+  --printer-error-border: #fca5a5;
+  --printer-error-ink: #991b1b;
 }
 
 [data-theme="dark"] {
@@ -48,6 +64,22 @@
   --closed-ink: #fca5a5;
   --closed-bg: #3b181b;
   --closed-border: #8b2b32;
+  --printer-ready-frame: #22c55e;
+  --printer-ready-bg: #143322;
+  --printer-ready-border: #22663e;
+  --printer-ready-ink: #86efac;
+  --printer-printing-frame: #3b82f6;
+  --printer-printing-bg: #172554;
+  --printer-printing-border: #1d4ed8;
+  --printer-printing-ink: #93c5fd;
+  --printer-amber-frame: #f59e0b;
+  --printer-amber-bg: #362c12;
+  --printer-amber-border: #856414;
+  --printer-amber-ink: #fde047;
+  --printer-error-frame: #ef4444;
+  --printer-error-bg: #3b181b;
+  --printer-error-border: #8b2b32;
+  --printer-error-ink: #fca5a5;
 }
 
 html,
@@ -144,4 +176,100 @@ body.dashboard-body {
 }
 .thin-scroll::-webkit-scrollbar-track {
   background: transparent;
+}
+
+.camera-card[data-printer-tone="ready"] {
+  border-width: 3px;
+  border-color: var(--printer-ready-frame);
+}
+.camera-card[data-printer-tone="printing"] {
+  border-width: 3px;
+  border-color: var(--printer-printing-frame);
+}
+.camera-card[data-printer-tone="amber"] {
+  border-width: 3px;
+  border-color: var(--printer-amber-frame);
+}
+.camera-card[data-printer-tone="error"] {
+  border-width: 3px;
+  border-color: var(--printer-error-frame);
+}
+
+.camera-card[data-printer-tone="ready"] > .camera-card-head {
+  background-color: var(--printer-ready-bg);
+  border-bottom-color: var(--printer-ready-border);
+}
+.camera-card[data-printer-tone="printing"] > .camera-card-head {
+  background-color: var(--printer-printing-bg);
+  border-bottom-color: var(--printer-printing-border);
+}
+.camera-card[data-printer-tone="amber"] > .camera-card-head {
+  background-color: var(--printer-amber-bg);
+  border-bottom-color: var(--printer-amber-border);
+}
+.camera-card[data-printer-tone="error"] > .camera-card-head {
+  background-color: var(--printer-error-bg);
+  border-bottom-color: var(--printer-error-border);
+}
+
+.camera-status-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.camera-card[data-printer-tone="ready"] .camera-status-pill {
+  background-color: var(--surface);
+  border-color: var(--printer-ready-frame);
+  color: var(--printer-ready-ink);
+}
+.camera-card[data-printer-tone="printing"] .camera-status-pill {
+  background-color: var(--surface);
+  border-color: var(--printer-printing-frame);
+  color: var(--printer-printing-ink);
+}
+.camera-card[data-printer-tone="amber"] .camera-status-pill {
+  background-color: var(--surface);
+  border-color: var(--printer-amber-frame);
+  color: var(--printer-amber-ink);
+}
+.camera-card[data-printer-tone="error"] .camera-status-pill {
+  background-color: var(--surface);
+  border-color: var(--printer-error-frame);
+  color: var(--printer-error-ink);
+}
+
+.camera-progress-track {
+  height: 3px;
+  width: 100%;
+  background-color: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.camera-progress-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.25s ease;
+}
+
+.camera-card[data-printer-tone="ready"] .camera-progress-fill {
+  background-color: var(--printer-ready-frame);
+}
+.camera-card[data-printer-tone="printing"] .camera-progress-fill {
+  background-color: var(--printer-printing-frame);
+}
+.camera-card[data-printer-tone="amber"] .camera-progress-fill {
+  background-color: var(--printer-amber-frame);
+}
+.camera-card[data-printer-tone="error"] .camera-progress-fill {
+  background-color: var(--printer-error-frame);
 }

@@ -11,6 +11,7 @@ const {
   endOfTodayRigaIso,
 } = require('./lib/schedule');
 const auth = require('./lib/auth');
+const prusalink = require('./lib/prusalink');
 
 loadEnv();
 
@@ -142,8 +143,16 @@ async function handleApiRequest(req, res) {
       calendar: computeMonthCalendar(config, parts.year, parts.month, now),
       site: config.site,
       linkGroups: config.linkGroups,
-      cameras: config.cameras,
+      cameras: store.sanitizeCamerasForPublic(config.cameras),
+      printerStatuses: prusalink.getCachedStatuses(config.cameras),
     });
+    return true;
+  }
+
+  if (pathname === '/api/printers' && method === 'GET') {
+    const config = store.readConfig();
+    const printers = await prusalink.getFreshStatuses(config.cameras);
+    sendJson(res, 200, { printers });
     return true;
   }
 
@@ -228,7 +237,7 @@ async function handleApiRequest(req, res) {
     if (pathname === '/api/admin/config' && method === 'GET') {
       const config = store.readConfig();
       sendJson(res, 200, {
-        config,
+        config: store.sanitizeConfigForAdmin(config),
         status: computeStatus(config),
       });
       return true;
@@ -237,10 +246,59 @@ async function handleApiRequest(req, res) {
     if (pathname === '/api/admin/config' && method === 'PUT') {
       const body = await readJsonBody(req);
       const payload = body && body.config ? body.config : body;
-      const saved = store.writeConfig(payload);
+      const existing = store.readConfig();
+      const merged = store.mergePreservedSecrets(payload, existing);
+      const saved = store.writeConfig(merged);
+      prusalink.invalidateAndRefresh(saved.cameras);
       sendJson(res, 200, {
-        config: saved,
+        config: store.sanitizeConfigForAdmin(saved),
         status: computeStatus(saved),
+      });
+      return true;
+    }
+
+    if (pathname === '/api/admin/printers/test' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const url = typeof body.url === 'string' ? body.url.trim().replace(/\/+$/, '') : '';
+      if (!store.isValidHttpUrl(url)) {
+        sendJson(res, 400, { error: 'Enter a valid http:// or https:// PrusaLink URL.' });
+        return true;
+      }
+
+      const authType = ['digest', 'apiKey', 'none'].includes(body.authType)
+        ? body.authType
+        : 'digest';
+      const username =
+        typeof body.username === 'string' && body.username.trim()
+          ? body.username.trim().slice(0, 64)
+          : 'maker';
+      let password = typeof body.password === 'string' ? body.password.slice(0, 128) : '';
+      let apiKey = typeof body.apiKey === 'string' ? body.apiKey.slice(0, 128) : '';
+
+      const cameraId = typeof body.cameraId === 'string' ? body.cameraId.trim() : '';
+      if (cameraId && (!password || !apiKey)) {
+        const config = store.readConfig();
+        const existingCam = (config.cameras || []).find((c) => c && c.id === cameraId);
+        if (existingCam && existingCam.printer) {
+          if (!password && existingCam.printer.password) {
+            password = existingCam.printer.password;
+          }
+          if (!apiKey && existingCam.printer.apiKey) {
+            apiKey = existingCam.printer.apiKey;
+          }
+        }
+      }
+
+      const result = await prusalink.fetchPrinterStatus(cameraId || 'test', {
+        url,
+        authType,
+        username,
+        password,
+        apiKey,
+      });
+      sendJson(res, 200, {
+        ok: Boolean(result.online),
+        status: result,
       });
       return true;
     }
@@ -264,7 +322,7 @@ async function handleApiRequest(req, res) {
       };
       const saved = store.writeConfig(config);
       sendJson(res, 200, {
-        config: saved,
+        config: store.sanitizeConfigForAdmin(saved),
         status: computeStatus(saved),
       });
       return true;
@@ -307,7 +365,7 @@ async function handleApiRequest(req, res) {
       sendJson(res, 200, {
         addedCount,
         year,
-        config: saved,
+        config: store.sanitizeConfigForAdmin(saved),
         status: computeStatus(saved),
       });
       return true;
@@ -328,6 +386,7 @@ async function handleApiRequest(req, res) {
 function createAppServer(options = {}) {
   const distDir = options.distDir || path.join(__dirname, 'dist');
   store.ensureDataFile();
+  prusalink.startBackgroundPoller(() => store.readConfig().cameras);
 
   return http.createServer(async (req, res) => {
     try {

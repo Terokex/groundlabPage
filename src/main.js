@@ -8,6 +8,8 @@ let viewedMonthKey = null;
 let selectedDateStr = null;
 let currentCamerasSignature = '';
 let activeModalCameraIndex = -1;
+let currentPrinterStatuses = {};
+const cameraCardRefs = new Map();
 
 const els = {
   statusBanner: document.getElementById('status-banner'),
@@ -29,7 +31,10 @@ const els = {
   themeToggleIcon: document.getElementById('theme-toggle-icon'),
   themeToggleText: document.getElementById('theme-toggle-text'),
   cameraModal: document.getElementById('camera-modal'),
+  cameraModalPanel: document.getElementById('camera-modal-panel'),
   cameraModalTitle: document.getElementById('camera-modal-title'),
+  cameraModalBadge: document.getElementById('camera-modal-badge'),
+  cameraModalMeta: document.getElementById('camera-modal-meta'),
   cameraModalIframe: document.getElementById('camera-modal-iframe'),
   cameraModalPrev: document.getElementById('camera-modal-prev'),
   cameraModalNext: document.getElementById('camera-modal-next'),
@@ -358,17 +363,168 @@ async function loadMonth(monthKey) {
   }
 }
 
+function formatRemainingTime(sec) {
+  if (typeof sec !== 'number' || !Number.isFinite(sec) || sec < 0) return '';
+  if (sec < 60) return '<1m';
+  const totalMin = Math.round(sec / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  return `${m}m`;
+}
+
+function formatBadgeText(st) {
+  if (!st || !st.configured || !st.state) return '';
+  let text = st.state;
+  if (st.state === 'PRINTING' || st.state === 'PAUSED') {
+    if (typeof st.progress === 'number') {
+      text += ` ${Math.round(st.progress)}%`;
+    }
+    if (st.state === 'PRINTING' && typeof st.timeRemainingSec === 'number') {
+      const rem = formatRemainingTime(st.timeRemainingSec);
+      if (rem) text += ` · ${rem}`;
+    }
+  }
+  return text;
+}
+
+function formatTempPair(actual, target) {
+  if (typeof actual !== 'number' || !Number.isFinite(actual)) return null;
+  const a = Math.round(actual);
+  if (typeof target === 'number' && Number.isFinite(target) && target > 0) {
+    return `${a}°/${Math.round(target)}°C`;
+  }
+  return `${a}°C`;
+}
+
+function formatTooltip(st) {
+  if (!st || !st.configured) return '';
+  if (!st.online) {
+    return st.error ? `Offline: ${st.error}` : 'Printer offline';
+  }
+  const parts = [];
+  const badgeText = formatBadgeText(st);
+  if (badgeText) parts.push(badgeText);
+  if (st.jobName) parts.push(st.jobName);
+  const noz = formatTempPair(st.tempNozzle, st.targetNozzle);
+  if (noz) parts.push(`Nozzle ${noz}`);
+  const bed = formatTempPair(st.tempBed, st.targetBed);
+  if (bed) parts.push(`Bed ${bed}`);
+  return parts.join(' · ');
+}
+
+function updateCameraModalStatus() {
+  if (activeModalCameraIndex < 0 || els.cameraModal.classList.contains('hidden')) return;
+  const cams = (currentData && currentData.cameras) || [];
+  const cam = cams[activeModalCameraIndex];
+  const st = cam && cam.id ? currentPrinterStatuses[cam.id] : null;
+
+  if (!st || !st.configured || !st.tone) {
+    delete els.cameraModalPanel.dataset.printerTone;
+    els.cameraModalBadge.textContent = '';
+    els.cameraModalBadge.classList.add('hidden');
+    els.cameraModalMeta.innerHTML = '';
+    els.cameraModalMeta.classList.add('hidden');
+    return;
+  }
+
+  els.cameraModalPanel.dataset.printerTone = st.tone;
+  els.cameraModalBadge.textContent = formatBadgeText(st);
+  els.cameraModalBadge.classList.remove('hidden');
+
+  els.cameraModalMeta.innerHTML = '';
+  const leftSpan = document.createElement('span');
+  leftSpan.className = 'truncate font-semibold';
+  if (!st.online) {
+    leftSpan.textContent = st.error || 'Printer unreachable';
+  } else if (st.jobName) {
+    leftSpan.textContent = `Job: ${st.jobName}`;
+  } else {
+    leftSpan.textContent = `Status: ${st.state}`;
+  }
+
+  const rightSpan = document.createElement('span');
+  rightSpan.className = 'text-[var(--muted)] shrink-0';
+  const metaParts = [];
+  if (st.online) {
+    const noz = formatTempPair(st.tempNozzle, st.targetNozzle);
+    if (noz) metaParts.push(`Nozzle ${noz}`);
+    const bed = formatTempPair(st.tempBed, st.targetBed);
+    if (bed) metaParts.push(`Bed ${bed}`);
+    if (typeof st.progress === 'number' && (st.state === 'PRINTING' || st.state === 'PAUSED')) {
+      metaParts.push(`${Math.round(st.progress)}%`);
+    }
+    if (st.state === 'PRINTING' && typeof st.timeRemainingSec === 'number') {
+      const rem = formatRemainingTime(st.timeRemainingSec);
+      if (rem) metaParts.push(`${rem} left`);
+    }
+  }
+  rightSpan.textContent = metaParts.join(' · ');
+
+  els.cameraModalMeta.appendChild(leftSpan);
+  if (metaParts.length > 0) {
+    els.cameraModalMeta.appendChild(rightSpan);
+  }
+  els.cameraModalMeta.classList.remove('hidden');
+}
+
+function applyPrinterStatuses(printersMap) {
+  currentPrinterStatuses = printersMap && typeof printersMap === 'object' ? printersMap : {};
+
+  for (const [camId, refs] of cameraCardRefs.entries()) {
+    const st = currentPrinterStatuses[camId];
+    if (!st || !st.configured || !st.tone) {
+      delete refs.card.dataset.printerTone;
+      refs.badge.textContent = '';
+      refs.badge.classList.add('hidden');
+      refs.badge.removeAttribute('title');
+      refs.card.removeAttribute('title');
+      refs.progressWrap.classList.add('hidden');
+      refs.progressFill.style.width = '0%';
+      continue;
+    }
+
+    refs.card.dataset.printerTone = st.tone;
+    const badgeText = formatBadgeText(st);
+    const tip = formatTooltip(st);
+    refs.badge.textContent = badgeText;
+    refs.badge.classList.remove('hidden');
+    if (tip) {
+      refs.badge.title = tip;
+      refs.card.title = tip;
+    } else {
+      refs.badge.removeAttribute('title');
+      refs.card.removeAttribute('title');
+    }
+
+    const showProgress =
+      (st.state === 'PRINTING' || st.state === 'PAUSED') && typeof st.progress === 'number';
+    if (showProgress) {
+      refs.progressWrap.classList.remove('hidden');
+      refs.progressFill.style.width = `${Math.max(0, Math.min(100, st.progress))}%`;
+    } else {
+      refs.progressWrap.classList.add('hidden');
+      refs.progressFill.style.width = '0%';
+    }
+  }
+
+  updateCameraModalStatus();
+}
+
 function renderCamerasIfChanged(cameras) {
   const safeCameras = Array.isArray(cameras)
     ? cameras.filter((cam) => cam && isSafeUrl(cam.src))
     : [];
-  const signature = JSON.stringify(safeCameras);
+  const signature = JSON.stringify(
+    safeCameras.map((cam) => ({ id: cam.id || '', name: cam.name || '', src: cam.src || '' }))
+  );
 
   if (signature === currentCamerasSignature) {
     return;
   }
   currentCamerasSignature = signature;
 
+  cameraCardRefs.clear();
   els.camerasList.innerHTML = '';
   const count = Math.max(1, safeCameras.length);
   if (window.matchMedia('(min-width: 1024px)').matches) {
@@ -378,11 +534,13 @@ function renderCamerasIfChanged(cameras) {
   }
 
   safeCameras.forEach((cam, index) => {
+    const camId = cam.id || `cam_${index}`;
     const card = document.createElement('div');
-    card.className = 'ws-panel overflow-hidden flex flex-col min-h-0 lg:h-full';
+    card.className = 'ws-panel camera-card overflow-hidden flex flex-col min-h-0 lg:h-full';
 
     const header = document.createElement('div');
-    header.className = 'ws-panel-head px-2.5 py-1 flex items-center justify-between gap-2 shrink-0';
+    header.className =
+      'ws-panel-head camera-card-head px-2.5 py-1 flex items-center justify-between gap-2 shrink-0';
 
     const nameWrap = document.createElement('button');
     nameWrap.type = 'button';
@@ -399,6 +557,9 @@ function renderCamerasIfChanged(cameras) {
 
     const actions = document.createElement('div');
     actions.className = 'flex items-center gap-1 shrink-0';
+
+    const badge = document.createElement('span');
+    badge.className = 'camera-status-pill hidden';
 
     const iframe = document.createElement('iframe');
     iframe.className = 'w-full h-full border-0 block';
@@ -420,18 +581,30 @@ function renderCamerasIfChanged(cameras) {
     expandBtn.setAttribute('aria-label', `Expand ${cam.name}`);
     expandBtn.addEventListener('click', () => openCameraModal(index));
 
+    actions.appendChild(badge);
     actions.appendChild(reloadBtn);
     actions.appendChild(expandBtn);
     header.appendChild(actions);
+
+    const progressWrap = document.createElement('div');
+    progressWrap.className = 'camera-progress-track hidden';
+    const progressFill = document.createElement('div');
+    progressFill.className = 'camera-progress-fill';
+    progressWrap.appendChild(progressFill);
 
     const frameWrap = document.createElement('div');
     frameWrap.className = 'relative bg-black aspect-video lg:aspect-auto lg:flex-1 lg:min-h-0';
     frameWrap.appendChild(iframe);
 
     card.appendChild(header);
+    card.appendChild(progressWrap);
     card.appendChild(frameWrap);
     els.camerasList.appendChild(card);
+
+    cameraCardRefs.set(camId, { card, header, badge, progressWrap, progressFill });
   });
+
+  applyPrinterStatuses(currentPrinterStatuses);
 }
 
 function openCameraModal(index) {
@@ -442,12 +615,31 @@ function openCameraModal(index) {
   els.cameraModalTitle.textContent = `CAM ${activeModalCameraIndex + 1} · ${cam.name}`;
   els.cameraModalIframe.src = cam.src;
   els.cameraModal.classList.remove('hidden');
+  updateCameraModalStatus();
 }
 
 function closeCameraModal() {
   els.cameraModal.classList.add('hidden');
   els.cameraModalIframe.removeAttribute('src');
+  delete els.cameraModalPanel.dataset.printerTone;
+  els.cameraModalBadge.textContent = '';
+  els.cameraModalBadge.classList.add('hidden');
+  els.cameraModalMeta.innerHTML = '';
+  els.cameraModalMeta.classList.add('hidden');
   activeModalCameraIndex = -1;
+}
+
+async function fetchPrinterStatuses() {
+  try {
+    const res = await fetch('/api/printers', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.printers) {
+      applyPrinterStatuses(data.printers);
+    }
+  } catch (err) {
+    console.error('Failed to refresh printer statuses:', err);
+  }
 }
 
 async function fetchAndRender() {
@@ -460,6 +652,10 @@ async function fetchAndRender() {
     renderOffers(data.site);
     renderLinkGroups(data.linkGroups);
     renderCamerasIfChanged(data.cameras);
+    if (data.printerStatuses) {
+      applyPrinterStatuses(data.printerStatuses);
+    }
+    fetchPrinterStatuses();
 
     if (data.calendar && (!viewedMonthKey || viewedMonthKey === data.calendar.monthKey)) {
       renderCalendar(data.calendar);
