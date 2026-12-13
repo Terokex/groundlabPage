@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Groundlab · Entry Statistics</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('groundlab_theme');
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="dashboard-body min-h-screen overflow-y-auto">
+  <div class="max-w-7xl mx-auto px-3 py-4 sm:px-5 sm:py-5 flex flex-col gap-3">
+
+    <!-- Top Header Bar -->
+    <header class="ws-panel border-t-4 border-t-[var(--accent)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Groundlab · Entry Statistics</h1>
+          <span
+            id="counter-status-pill"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold font-mono rounded-[2px] border border-[var(--border)] bg-[var(--surface-alt)] text-[var(--muted)]"
+          >
+            Connecting...
+          </span>
+        </div>
+        <p id="stats-meta-line" class="text-xs text-[var(--muted)] mt-0.5 font-mono">
+          Polling groundCounter every 30s
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/" class="ws-btn px-2.5 py-1 text-xs font-semibold">
+          ← Back to Groundlab
+        </a>
+        <button
+          id="stats-refresh-btn"
+          type="button"
+          class="ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer"
+        >
+          <span id="stats-refresh-icon"></span>
+          <span>Refresh</span>
+        </button>
+        <button
+          id="stats-theme-toggle"
+          type="button"
+          class="ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer"
+          aria-label="Toggle color theme"
+        >
+          <span id="stats-theme-icon"></span>
+          <span id="stats-theme-text">Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Offline / Error Banner -->
+    <div
+      id="stats-error"
+      class="hidden ws-panel border border-[var(--closed-border)] border-l-4 border-l-[var(--printer-error-frame)] bg-[var(--closed-bg)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[var(--closed-ink)]"
+      role="alert"
+    ></div>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" aria-label="Entry count summary">
+      <div class="ws-panel border-t-2 border-t-[var(--accent)] px-3.5 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Today</div>
+        <div id="kpi-today" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+        <div id="kpi-today-sub" class="text-[11px] text-[var(--muted)] mt-0.5 font-mono truncate">Since local midnight</div>
+      </div>
+
+      <div class="ws-panel px-3.5 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Last Hour</div>
+        <div id="kpi-hour" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+        <div class="text-[11px] text-[var(--muted)] mt-0.5 font-mono">Rolling 60 min</div>
+      </div>
+
+      <div class="ws-panel px-3.5 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Last 24 Hours</div>
+        <div id="kpi-24h" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+        <div class="text-[11px] text-[var(--muted)] mt-0.5 font-mono">Rolling 24h</div>
+      </div>
+
+      <div class="ws-panel px-3.5 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Last 7 Days</div>
+        <div id="kpi-7d" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+        <div class="text-[11px] text-[var(--muted)] mt-0.5 font-mono">Rolling week</div>
+      </div>
+
+      <div class="ws-panel col-span-2 sm:col-span-1 px-3.5 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">All-Time</div>
+        <div id="kpi-all" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+        <div id="kpi-last-entry" class="text-[11px] text-[var(--muted)] mt-0.5 font-mono truncate">No entries yet</div>
+      </div>
+    </section>
+
+    <!-- Entries Over Time Bar Chart -->
+    <section class="ws-panel overflow-hidden" aria-label="Entries over time">
+      <div class="ws-panel-head px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Entries Over Time</h2>
+          <span id="chart-summary-line" class="text-xs font-mono text-[var(--muted)]"></span>
+        </div>
+
+        <div id="chart-range-group" class="inline-flex items-center" role="group" aria-label="Timeframe selector">
+          <button type="button" data-range="24h" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-r-none border-r-0">24h</button>
+          <button type="button" data-range="48h" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">48h</button>
+          <button type="button" data-range="7d" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">7d</button>
+          <button type="button" data-range="30d" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">30d</button>
+          <button type="button" data-range="90d" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-l-none">90d</button>
+        </div>
+      </div>
+
+      <div class="p-3 sm:p-4">
+        <div id="chart-container" class="w-full min-h-[210px] relative"></div>
+      </div>
+    </section>
+
+    <!-- Lower Analytics Grid: Heatmap (left) + Weekday Breakdown & Recent Entries (right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 items-start">
+
+      <!-- 7x24 Day-of-Week x Hour Heatmap -->
+      <section class="ws-panel overflow-hidden" aria-label="Activity heatmap by day and hour">
+        <div class="ws-panel-head px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">When People Enter (Day × Hour)</h2>
+            <p id="heatmap-summary-line" class="text-[11px] font-mono text-[var(--muted)] truncate"></p>
+          </div>
+
+          <div id="heatmap-window-group" class="inline-flex items-center shrink-0" role="group" aria-label="Heatmap window">
+            <button type="button" data-heatmap="7d" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-r-none border-r-0">7d</button>
+            <button type="button" data-heatmap="30d" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-none border-r-0">30d</button>
+            <button type="button" data-heatmap="90d" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-none border-r-0">90d</button>
+            <button type="button" data-heatmap="all" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-l-none">All</button>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 overflow-x-auto thin-scroll">
+          <div id="heatmap-container" class="min-w-[540px]"></div>
+          <div id="heatmap-hover-readout" class="mt-2.5 text-xs font-mono text-[var(--muted)] min-h-[18px]">
+            Hover a cell to inspect exact entry counts for that day and hour.
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Weekday Breakdown + Recent Entries -->
+      <div class="flex flex-col gap-3 min-w-0">
+        <section class="ws-panel overflow-hidden" aria-label="Entries by day of week">
+          <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+            <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Entries by Weekday</h2>
+            <span id="weekday-total-label" class="text-[11px] font-mono text-[var(--muted)]"></span>
+          </div>
+          <div id="weekday-bars" class="p-3 sm:p-4 flex flex-col gap-2"></div>
+        </section>
+
+        <section class="ws-panel overflow-hidden" aria-label="Recent entries">
+          <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+            <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Recent Entries</h2>
+            <span id="recent-count-label" class="text-[11px] font-mono text-[var(--muted)]"></span>
+          </div>
+          <div id="recent-entries-list" class="divide-y divide-[var(--border)] max-h-[320px] overflow-y-auto thin-scroll"></div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Shared Floating Tooltip -->
+  <div
+    id="stats-tooltip"
+    class="hidden fixed z-50 pointer-events-none px-2.5 py-1.5 rounded-[3px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] text-xs font-mono shadow-sm"
+  ></div>
+
+  <script type="module" src="/src/stats.js"></script>
+</body>
+</html>

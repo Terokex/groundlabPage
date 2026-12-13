@@ -12,6 +12,7 @@ const {
 } = require('./lib/schedule');
 const auth = require('./lib/auth');
 const printers = require('./lib/printers');
+const counterStats = require('./lib/counterStats');
 
 loadEnv();
 
@@ -81,6 +82,8 @@ function serveStaticFile(res, distDir, reqPath) {
     targetRel = '/index.html';
   } else if (targetRel === '/admin' || targetRel === '/admin/' || targetRel === '/admin.html') {
     targetRel = '/admin.html';
+  } else if (targetRel === '/stats' || targetRel === '/stats/' || targetRel === '/stats.html') {
+    targetRel = '/stats.html';
   }
 
   const resolvedDist = path.resolve(distDir);
@@ -93,7 +96,7 @@ function serveStaticFile(res, distDir, reqPath) {
 
   fs.stat(fullPath, (statErr, stat) => {
     if (statErr || !stat.isFile()) {
-      if (targetRel === '/index.html' || targetRel === '/admin.html') {
+      if (targetRel === '/index.html' || targetRel === '/admin.html' || targetRel === '/stats.html') {
         res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Frontend bundle not built yet. Run "npm run build" first.');
         return;
@@ -173,6 +176,36 @@ async function handleApiRequest(req, res) {
       month = Number(match[2]);
     }
     sendJson(res, 200, computeMonthCalendar(config, year, month, now));
+    return true;
+  }
+
+  if (pathname === '/api/stats/overview' && method === 'GET') {
+    const config = store.readConfig();
+    const range = urlObj.searchParams.get('range') || '24h';
+    const heatmap = urlObj.searchParams.get('heatmap') || '30d';
+    const tz = urlObj.searchParams.get('tz') || config.timezone || 'Europe/Riga';
+    try {
+      const payload = await counterStats.getStatsOverview({ range, heatmap, tz });
+      sendJson(res, 200, payload);
+    } catch (err) {
+      sendJson(res, err.statusCode || 502, {
+        error: err.message || 'Failed to fetch counter statistics',
+        unreachable: Boolean(err.unreachable),
+      });
+    }
+    return true;
+  }
+
+  if (pathname === '/api/stats/health' && method === 'GET') {
+    try {
+      const payload = await counterStats.getCounterHealth();
+      sendJson(res, 200, payload);
+    } catch (err) {
+      sendJson(res, err.statusCode || 502, {
+        error: err.message || 'Counter API unreachable',
+        unreachable: Boolean(err.unreachable),
+      });
+    }
     return true;
   }
 

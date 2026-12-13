@@ -18,6 +18,11 @@ function groundlabDevPlugin() {
           next();
           return;
         }
+        if (req.url === '/stats' || req.url === '/stats/') {
+          req.url = '/stats.html';
+          next();
+          return;
+        }
         if (req.url && req.url.startsWith('/api/')) {
           try {
             const handled = await handleApiRequest(req, res);
@@ -44,6 +49,7 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, 'index.html'),
         admin: path.resolve(__dirname, 'admin.html'),
+        stats: path.resolve(__dirname, 'stats.html'),
       },
     },
   },
