@@ -23,6 +23,11 @@ function groundlabDevPlugin() {
           next();
           return;
         }
+        if (req.url === '/facer' || req.url === '/facer/') {
+          req.url = '/facer.html';
+          next();
+          return;
+        }
         if (req.url && req.url.startsWith('/api/')) {
           try {
             const handled = await handleApiRequest(req, res);
@@ -50,6 +55,7 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
         admin: path.resolve(__dirname, 'admin.html'),
         stats: path.resolve(__dirname, 'stats.html'),
+        facer: path.resolve(__dirname, 'facer.html'),
       },
     },
   },

@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Groundlab · Facer</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('groundlab_theme');
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="dashboard-body min-h-screen overflow-y-auto">
+  <div class="max-w-7xl mx-auto px-3 py-4 sm:px-5 sm:py-5 flex flex-col gap-3">
+
+    <!-- Top Header Bar -->
+    <header class="ws-panel border-t-4 border-t-[var(--accent)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Groundlab · Facer</h1>
+          <span
+            id="facer-status-pill"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold font-mono rounded-[2px] border border-[var(--border)] bg-[var(--surface-alt)] text-[var(--muted)]"
+          >
+            Checking auth...
+          </span>
+        </div>
+        <p id="facer-meta-line" class="text-xs text-[var(--muted)] mt-0.5 font-mono">
+          Staff face recognition &amp; arrival console
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/" class="ws-btn px-2.5 py-1 text-xs font-semibold">
+          ← Back to Groundlab
+        </a>
+        <a href="/stats" class="ws-btn px-2.5 py-1 text-xs font-semibold">
+          Stats
+        </a>
+        <a href="/admin" class="ws-btn px-2.5 py-1 text-xs font-semibold">
+          Admin
+        </a>
+        <button
+          id="facer-refresh-btn"
+          type="button"
+          class="hidden ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer"
+        >
+          <span id="facer-refresh-icon"></span>
+          <span>Refresh</span>
+        </button>
+        <button
+          id="facer-theme-toggle"
+          type="button"
+          class="ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer"
+          aria-label="Toggle color theme"
+        >
+          <span id="facer-theme-icon"></span>
+          <span id="facer-theme-text">Dark</span>
+        </button>
+        <button
+          id="facer-logout-btn"
+          type="button"
+          class="hidden ws-btn px-2.5 py-1 text-xs font-semibold hover:border-[var(--closed-ink)] hover:text-[var(--closed-ink)] cursor-pointer"
+        >
+          Log out
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div
+      id="facer-toast"
+      class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2.5 rounded-[3px] border text-xs sm:text-sm font-semibold shadow-sm"
+      role="status"
+    ></div>
+
+    <!-- Unconfigured Notice -->
+    <section id="facer-unconfigured-view" class="hidden ws-panel border-t-4 border-t-[var(--accent)] p-5 max-w-xl mx-auto w-full">
+      <h2 class="text-base font-bold mb-2">Admin Password Not Configured</h2>
+      <p class="text-sm text-[var(--muted)]">
+        To enable the GroundLAB Facer console, set <code class="px-1 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] font-mono text-xs">ADMIN_PASSWORD</code> in <code class="font-mono text-xs">.env</code> and refresh this page.
+      </p>
+    </section>
+
+    <!-- Login Card -->
+    <section id="facer-login-view" class="hidden ws-panel max-w-md mx-auto w-full overflow-hidden">
+      <div class="ws-panel-head px-4 py-2.5">
+        <h2 class="text-sm font-bold">Staff Sign In</h2>
+      </div>
+      <form id="facer-login-form" class="p-4 flex flex-col gap-3">
+        <p class="text-xs text-[var(--muted)]">
+          Facer contains face thumbnails, camera snapshots, and people management controls. Sign in with the Staff Admin password to continue.
+        </p>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span>Admin Password</span>
+          <input
+            id="facer-login-password"
+            type="password"
+            required
+            autocomplete="current-password"
+            class="ws-input px-3 py-2 text-sm"
+            placeholder="Enter staff password"
+          >
+        </label>
+        <p id="facer-login-error" class="hidden text-xs font-semibold text-[var(--closed-ink)]"></p>
+        <button
+          type="submit"
+          class="ws-btn-primary px-4 py-2 text-sm font-bold cursor-pointer"
+        >
+          Sign In
+        </button>
+      </form>
+    </section>
+
+    <!-- Authenticated Workspace -->
+    <main id="facer-workspace" class="hidden flex flex-col gap-3">
+
+      <!-- Offline / Error Banner -->
+      <div
+        id="facer-error"
+        class="hidden ws-panel border border-[var(--closed-border)] border-l-4 border-l-[var(--printer-error-frame)] bg-[var(--closed-bg)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[var(--closed-ink)]"
+        role="alert"
+      ></div>
+
+      <!-- Tab Bar -->
+      <nav class="ws-panel px-2 py-1.5 flex flex-wrap items-center justify-between gap-2" aria-label="Facer sections">
+        <div id="facer-tab-bar" class="inline-flex flex-wrap items-center gap-1" role="tablist">
+          <button type="button" role="tab" data-tab="overview" class="ws-btn-primary px-3 py-1.5 text-xs font-bold cursor-pointer">
+            Overview
+          </button>
+          <button type="button" role="tab" data-tab="people" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+            <span>People</span>
+            <span id="tab-people-unlabeled-badge" class="hidden px-1.5 py-0.2 rounded-[2px] text-[10px] font-mono font-bold bg-[var(--maybe-bg)] text-[var(--maybe-ink)] border border-[var(--maybe-border)]">0</span>
+          </button>
+          <button type="button" role="tab" data-tab="arrivals" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">
+            Arrivals
+          </button>
+          <button type="button" role="tab" data-tab="system" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">
+            System
+          </button>
+        </div>
+
+        <div id="facer-quick-stats" class="text-[11px] font-mono text-[var(--muted)] px-1 hidden sm:block"></div>
+      </nav>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="flex flex-col gap-3" role="tabpanel">
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" aria-label="Facer summary">
+          <div class="ws-panel border-t-2 border-t-[var(--accent)] px-3.5 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Today</div>
+            <div id="facer-kpi-today" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+            <div id="facer-kpi-today-sub" class="text-[11px] text-[var(--muted)] mt-0.5 font-mono truncate">— unique people</div>
+          </div>
+
+          <div class="ws-panel px-3.5 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Last Hour</div>
+            <div id="facer-kpi-hour" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+            <div class="text-[11px] text-[var(--muted)] mt-0.5 font-mono">Rolling 60 min</div>
+          </div>
+
+          <div class="ws-panel px-3.5 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Last 24h</div>
+            <div id="facer-kpi-24h" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+            <div id="facer-kpi-24h-sub" class="text-[11px] text-[var(--muted)] mt-0.5 font-mono truncate">— unique people</div>
+          </div>
+
+          <div class="ws-panel px-3.5 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Last 7 Days</div>
+            <div id="facer-kpi-7d" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+            <div id="facer-kpi-7d-sub" class="text-[11px] text-[var(--muted)] mt-0.5 font-mono truncate">— unique people</div>
+          </div>
+
+          <div class="ws-panel px-3.5 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">All-Time</div>
+            <div id="facer-kpi-all" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+            <div id="facer-kpi-last-arrival" class="text-[11px] text-[var(--muted)] mt-0.5 font-mono truncate">No arrivals yet</div>
+          </div>
+
+          <div class="ws-panel px-3.5 py-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Catalogue</div>
+            <div id="facer-kpi-people" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
+            <div class="text-[11px] mt-0.5 font-mono flex items-center gap-1.5 flex-wrap">
+              <span id="facer-kpi-labeled" class="text-[var(--open-ink)]">0 labeled</span>
+              <span>·</span>
+              <button id="facer-kpi-unlabeled-btn" type="button" class="text-[var(--maybe-ink)] underline cursor-pointer font-semibold">0 unlabeled</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrivals Over Time Bar Chart -->
+        <section class="ws-panel overflow-hidden" aria-label="Arrivals over time">
+          <div class="ws-panel-head px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-3 min-w-0">
+              <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Arrivals Over Time</h2>
+              <span id="facer-chart-summary" class="text-xs font-mono text-[var(--muted)]"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="facer-chart-metric-group" class="inline-flex items-center" role="group" aria-label="Chart metric">
+                <button type="button" data-metric="count" class="ws-btn-primary px-2 py-1 text-[11px] font-semibold cursor-pointer rounded-r-none border-r-0">Arrivals</button>
+                <button type="button" data-metric="unique_people" class="ws-btn px-2 py-1 text-[11px] font-semibold cursor-pointer rounded-l-none">Unique People</button>
+              </div>
+
+              <div id="facer-chart-range-group" class="inline-flex items-center" role="group" aria-label="Timeframe selector">
+                <button type="button" data-range="24h" class="ws-btn-primary px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-r-none border-r-0">24h</button>
+                <button type="button" data-range="48h" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">48h</button>
+                <button type="button" data-range="7d" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">7d</button>
+                <button type="button" data-range="30d" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">30d</button>
+                <button type="button" data-range="90d" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-l-none">90d</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 sm:p-4">
+            <div id="facer-chart-container" class="w-full min-h-[210px] relative"></div>
+          </div>
+        </section>
+
+        <!-- Lower Grid: Heatmap + Top Visitors (left) | Weekday Bars + Recent Arrivals (right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 items-start">
+          <div class="flex flex-col gap-3 min-w-0">
+            <!-- 7x24 Heatmap -->
+            <section class="ws-panel overflow-hidden" aria-label="Activity heatmap by day and hour">
+              <div class="ws-panel-head px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">When People Arrive (Day × Hour)</h2>
+                  <p id="facer-heatmap-summary" class="text-[11px] font-mono text-[var(--muted)] truncate"></p>
+                </div>
+                <div id="facer-heatmap-window-group" class="inline-flex items-center shrink-0" role="group" aria-label="Heatmap window">
+                  <button type="button" data-heatmap="7d" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-r-none border-r-0">7d</button>
+                  <button type="button" data-heatmap="30d" class="ws-btn-primary px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-none border-r-0">30d</button>
+                  <button type="button" data-heatmap="90d" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-none border-r-0">90d</button>
+                  <button type="button" data-heatmap="all" class="ws-btn px-2 py-0.5 text-[11px] font-semibold cursor-pointer rounded-l-none">All</button>
+                </div>
+              </div>
+              <div class="p-3 sm:p-4 overflow-x-auto thin-scroll">
+                <div id="facer-heatmap-container" class="min-w-[540px]"></div>
+                <div id="facer-heatmap-readout" class="mt-2.5 text-xs font-mono text-[var(--muted)] min-h-[18px]">
+                  Hover a cell to inspect exact arrival counts for that day and hour.
+                </div>
+              </div>
+            </section>
+
+            <!-- Top Visitors -->
+            <section class="ws-panel overflow-hidden" aria-label="Top visitors">
+              <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Top Visitors (in Window)</h2>
+                <span id="facer-top-visitors-label" class="text-[11px] font-mono text-[var(--muted)]"></span>
+              </div>
+              <div id="facer-top-visitors-list" class="divide-y divide-[var(--border)] max-h-[340px] overflow-y-auto thin-scroll"></div>
+            </section>
+          </div>
+
+          <!-- Right Column: Weekday Breakdown + Recent Arrivals -->
+          <div class="flex flex-col gap-3 min-w-0">
+            <section class="ws-panel overflow-hidden" aria-label="Arrivals by weekday">
+              <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Arrivals by Weekday</h2>
+                <span id="facer-weekday-total" class="text-[11px] font-mono text-[var(--muted)]"></span>
+              </div>
+              <div id="facer-weekday-bars" class="p-3 sm:p-4 flex flex-col gap-2"></div>
+            </section>
+
+            <section class="ws-panel overflow-hidden" aria-label="Recent arrivals">
+              <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Recent Arrivals</h2>
+                <span id="facer-recent-count" class="text-[11px] font-mono text-[var(--muted)]"></span>
+              </div>
+              <div id="facer-recent-list" class="divide-y divide-[var(--border)] max-h-[420px] overflow-y-auto thin-scroll"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PEOPLE -->
+      <section id="tab-people" class="hidden flex flex-col gap-3" role="tabpanel">
+        <!-- Toolbar: Filter, Search, Sort, Find Duplicates -->
+        <div class="ws-panel p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="people-filter-group" class="inline-flex items-center" role="group" aria-label="Label filter">
+              <button type="button" data-filter="all" class="ws-btn-primary px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-r-none border-r-0">All</button>
+              <button type="button" data-filter="unlabeled" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-none border-r-0">Unlabeled</button>
+              <button type="button" data-filter="labeled" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-l-none">Labeled</button>
+            </div>
+
+            <div class="relative">
+              <input
+                id="people-search-input"
+                type="search"
+                placeholder="Search name, ID, notes..."
+                class="ws-input px-2.5 py-1 text-xs w-48 sm:w-56"
+              >
+            </div>
+
+            <select id="people-sort-select" class="ws-input px-2 py-1 text-xs cursor-pointer" aria-label="Sort people">
+              <option value="last_seen_desc">Last seen (newest)</option>
+              <option value="last_seen_asc">Last seen (oldest)</option>
+              <option value="arrivals_desc">Most arrivals</option>
+              <option value="label_asc">Label (A–Z)</option>
+              <option value="created_desc">Created (newest)</option>
+              <option value="created_asc">Created (oldest)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="people-count-meta" class="text-xs font-mono text-[var(--muted)]"></span>
+            <button
+              id="people-duplicates-toggle"
+              type="button"
+              class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer"
+            >
+              Find Duplicates
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Find Duplicates Panel -->
+        <section id="people-duplicates-panel" class="hidden ws-panel overflow-hidden" aria-label="Duplicate person suggestions">
+          <div class="ws-panel-head px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-xs sm:text-sm font-bold">Likely Duplicate People</h2>
+              <span id="duplicates-summary" class="text-[11px] font-mono text-[var(--muted)]"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+              <label class="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                <span>Min similarity:</span>
+                <input id="duplicates-threshold" type="range" min="0.20" max="0.80" step="0.02" value="0.34" class="w-24 accent-[var(--accent)]">
+                <span id="duplicates-threshold-val" class="font-bold w-9">0.34</span>
+              </label>
+              <label class="inline-flex items-center gap-1 text-[11px] cursor-pointer">
+                <input id="duplicates-unlabeled-only" type="checkbox" class="accent-[var(--accent)]">
+                <span>Include unlabeled only</span>
+              </label>
+              <button id="duplicates-scan-btn" type="button" class="ws-btn-primary px-2.5 py-1 text-xs font-semibold cursor-pointer">
+                Scan
+              </button>
+            </div>
+          </div>
+          <div id="duplicates-list" class="p-3 flex flex-col gap-2 max-h-[360px] overflow-y-auto thin-scroll"></div>
+        </section>
+
+        <!-- Batch Selection Bar -->
+        <div id="people-batch-bar" class="hidden ws-panel border-l-4 border-l-[var(--accent)] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-semibold">
+            <span id="people-selected-count" class="font-mono font-bold">0 selected</span>
+            <button id="people-select-all-btn" type="button" class="ws-btn px-2 py-0.5 text-[11px] cursor-pointer">Select Page</button>
+            <button id="people-clear-selection-btn" type="button" class="ws-btn px-2 py-0.5 text-[11px] cursor-pointer">Clear</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="people-batch-merge-btn" type="button" class="ws-btn-primary px-2.5 py-1 text-xs font-bold cursor-pointer">
+              Merge Selected...
+            </button>
+            <button id="people-batch-delete-btn" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold text-[var(--closed-ink)] border-[var(--closed-border)] cursor-pointer">
+              Delete Selected
+            </button>
+          </div>
+        </div>
+
+        <!-- People Card Grid -->
+        <div id="people-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+
+        <!-- Pagination -->
+        <div id="people-pagination" class="flex items-center justify-between gap-2 text-xs font-mono">
+          <button id="people-prev-btn" type="button" class="ws-btn px-3 py-1 font-semibold cursor-pointer">← Prev</button>
+          <span id="people-page-info" class="text-[var(--muted)]"></span>
+          <button id="people-next-btn" type="button" class="ws-btn px-3 py-1 font-semibold cursor-pointer">Next →</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: ARRIVALS -->
+      <section id="tab-arrivals" class="hidden flex flex-col gap-3" role="tabpanel">
+        <!-- Filters Bar -->
+        <form id="arrivals-filter-form" class="ws-panel p-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 items-end">
+          <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+            <span>Label / Name</span>
+            <input id="arrivals-filter-label" type="text" placeholder="Search label" class="ws-input px-2 py-1 text-xs">
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+            <span>Person ID</span>
+            <input id="arrivals-filter-person" type="text" placeholder="Optional ULID" class="ws-input px-2 py-1 text-xs font-mono">
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+            <span>Status</span>
+            <select id="arrivals-filter-labeled" class="ws-input px-2 py-1 text-xs">
+              <option value="">All</option>
+              <option value="true">Labeled only</option>
+              <option value="false">Unlabeled only</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+            <span>Source</span>
+            <input id="arrivals-filter-source" type="text" placeholder="live, backfill..." class="ws-input px-2 py-1 text-xs">
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+            <span>From Date</span>
+            <input id="arrivals-filter-from" type="date" class="ws-input px-2 py-1 text-xs font-mono">
+          </label>
+          <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
+            <span>To Date</span>
+            <input id="arrivals-filter-to" type="date" class="ws-input px-2 py-1 text-xs font-mono">
+          </label>
+          <div class="flex items-center gap-1.5 col-span-2 sm:col-span-4 lg:col-span-1">
+            <button type="submit" class="ws-btn-primary px-3 py-1 text-xs font-bold cursor-pointer flex-1">Filter</button>
+            <button id="arrivals-filter-reset" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Reset</button>
+          </div>
+        </form>
+
+        <!-- Actions & Summary Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span id="arrivals-total-meta" class="font-mono text-[var(--muted)]"></span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px]">
+              <input id="arrivals-filter-snapshot" type="checkbox" class="accent-[var(--accent)]">
+              <span>Has snapshot only</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-[11px]">
+              <span>Min conf:</span>
+              <input id="arrivals-filter-conf" type="number" min="0" max="1" step="0.05" placeholder="0.00" class="ws-input px-1.5 py-0.5 text-xs w-16 font-mono">
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="arrivals-dedup-btn" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">
+              Deduplicate Arrivals
+            </button>
+            <a id="arrivals-csv-link" href="/api/facer/arrivals.csv" class="ws-btn px-2.5 py-1 text-xs font-semibold">
+              Export CSV
+            </a>
+          </div>
+        </div>
+
+        <!-- Arrivals Table -->
+        <section class="ws-panel overflow-hidden">
+          <div class="overflow-x-auto thin-scroll">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="ws-panel-head text-[11px] uppercase tracking-wide text-[var(--muted)] font-mono">
+                  <th class="px-3 py-2">Person</th>
+                  <th class="px-3 py-2">Arrived At</th>
+                  <th class="px-3 py-2">Confidence</th>
+                  <th class="px-3 py-2">Distance</th>
+                  <th class="px-3 py-2">Source</th>
+                  <th class="px-3 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="arrivals-table-body" class="divide-y divide-[var(--border)]"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Pagination -->
+        <div id="arrivals-pagination" class="flex items-center justify-between gap-2 text-xs font-mono">
+          <button id="arrivals-prev-btn" type="button" class="ws-btn px-3 py-1 font-semibold cursor-pointer">← Prev</button>
+          <span id="arrivals-page-info" class="text-[var(--muted)]"></span>
+          <button id="arrivals-next-btn" type="button" class="ws-btn px-3 py-1 font-semibold cursor-pointer">Next →</button>
+        </div>
+      </section>
+
+      <!-- TAB 4: SYSTEM -->
+      <section id="tab-system" class="hidden flex flex-col gap-3" role="tabpanel">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+          <!-- Left: Live Status & Preview Frame with Door ROI -->
+          <div class="flex flex-col gap-3">
+            <section class="ws-panel overflow-hidden">
+              <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+                <h2 class="text-xs sm:text-sm font-bold">Live Runtime &amp; Database</h2>
+                <button id="system-reload-cache-btn" type="button" class="ws-btn px-2.5 py-1 text-[11px] font-semibold cursor-pointer">
+                  Reload Face Cache
+                </button>
+              </div>
+              <div id="system-status-body" class="p-3.5 grid grid-cols-2 gap-2 text-xs font-mono"></div>
+            </section>
+
+            <section class="ws-panel overflow-hidden">
+              <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold">Camera Preview &amp; Door ROI</h2>
+                  <p id="system-roi-label" class="text-[11px] font-mono text-[var(--muted)]"></p>
+                </div>
+                <button id="system-preview-refresh-btn" type="button" class="ws-btn px-2.5 py-1 text-[11px] font-semibold cursor-pointer">
+                  Refresh Frame
+                </button>
+              </div>
+              <div class="p-3 bg-black/90 flex items-center justify-center">
+                <div class="relative w-full max-w-full overflow-hidden">
+                  <img id="system-preview-img" alt="Facer camera preview" class="w-full h-auto block rounded-[2px]">
+                  <div
+                    id="system-roi-overlay"
+                    class="hidden absolute border-2 border-[var(--accent)] bg-[var(--accent)]/15 pointer-events-none"
+                  >
+                    <span class="absolute top-0 left-0 px-1 py-0.5 text-[10px] font-mono font-bold bg-[var(--accent)] text-[var(--accent-ink)]">DOOR_ROI</span>
+                  </div>
+                  <div id="system-preview-error" class="hidden py-12 text-center text-xs font-mono text-[var(--muted)]">
+                    Preview frame unavailable.
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="ws-panel overflow-hidden">
+              <div class="ws-panel-head px-3.5 py-2">
+                <h2 class="text-xs sm:text-sm font-bold">Maintenance &amp; Exports</h2>
+              </div>
+              <div class="p-3.5 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="system-dedup-btn" type="button" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">
+                    Deduplicate Arrivals
+                  </button>
+                  <button id="system-cleanup-btn" type="button" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">
+                    Purge Expired Snapshots
+                  </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
+                  <a href="/api/facer/arrivals.csv" class="ws-btn px-3 py-1.5 text-xs font-semibold">Download Arrivals CSV</a>
+                  <a href="/api/facer/export/json" class="ws-btn px-3 py-1.5 text-xs font-semibold">Download JSON Backup</a>
+                  <a href="/api/facer/export/db" class="ws-btn px-3 py-1.5 text-xs font-semibold">Download SQLite DB</a>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right: Key Tuning Settings -->
+          <section class="ws-panel overflow-hidden">
+            <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+              <h2 class="text-xs sm:text-sm font-bold">Key Recognition &amp; Retention Settings</h2>
+              <span class="text-[11px] font-mono text-[var(--muted)]">Persisted to Facer .env</span>
+            </div>
+            <form id="system-config-form" class="p-3.5 flex flex-col gap-3">
+              <div id="system-config-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                <span id="system-config-status" class="text-xs font-mono text-[var(--muted)]"></span>
+                <button type="submit" class="ws-btn-primary px-4 py-1.5 text-xs font-bold cursor-pointer">
+                  Save Changed Settings
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Backfill Runs & Segments -->
+        <section class="ws-panel overflow-hidden">
+          <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+            <h2 class="text-xs sm:text-sm font-bold">Frigate Archive Backfill Runs</h2>
+            <span id="backfill-runs-meta" class="text-[11px] font-mono text-[var(--muted)]"></span>
+          </div>
+          <div class="overflow-x-auto thin-scroll">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="ws-panel-head text-[11px] uppercase tracking-wide text-[var(--muted)] font-mono">
+                  <th class="px-3 py-2">Camera</th>
+                  <th class="px-3 py-2">Status</th>
+                  <th class="px-3 py-2">Started</th>
+                  <th class="px-3 py-2">Segments</th>
+                  <th class="px-3 py-2">Arrivals</th>
+                  <th class="px-3 py-2">New People</th>
+                  <th class="px-3 py-2 text-right">Inspect</th>
+                </tr>
+              </thead>
+              <tbody id="backfill-runs-body" class="divide-y divide-[var(--border)]"></tbody>
+            </table>
+          </div>
+          <div id="backfill-segments-wrap" class="hidden border-t border-[var(--border)] bg-[var(--surface-alt)] p-3">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 id="backfill-segments-title" class="text-xs font-bold font-mono">Segments</h3>
+              <button id="backfill-segments-close" type="button" class="ws-btn px-2 py-0.5 text-[11px] cursor-pointer">Close</button>
+            </div>
+            <div id="backfill-segments-list" class="max-h-[260px] overflow-y-auto thin-scroll text-xs font-mono flex flex-col gap-1"></div>
+          </div>
+        </section>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Person Detail Modal -->
+  <div id="person-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75" role="dialog" aria-modal="true" aria-labelledby="person-modal-title">
+    <div class="ws-panel w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="ws-panel-head px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="person-modal-thumb" alt="" class="w-8 h-8 rounded-[2px] object-cover border border-[var(--border)] bg-[var(--surface-alt)] shrink-0">
+          <div class="min-w-0">
+            <h2 id="person-modal-title" class="text-sm font-bold truncate">Person Detail</h2>
+            <p id="person-modal-id" class="text-[11px] font-mono text-[var(--muted)] truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="person-modal-merge-btn" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Merge into...</button>
+          <button id="person-modal-delete-btn" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold text-[var(--closed-ink)] border-[var(--closed-border)] cursor-pointer">Delete</button>
+          <button id="person-modal-close" type="button" class="ws-btn-primary px-2.5 py-1 text-xs font-bold cursor-pointer">Close</button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto thin-scroll flex flex-col gap-4">
+        <!-- Edit Label & Notes -->
+        <form id="person-modal-form" class="grid grid-cols-1 sm:grid-cols-[1fr_1.5fr_auto] gap-2.5 items-end">
+          <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
+            <span>Label (blank reverts to student)</span>
+            <input id="person-modal-label" type="text" class="ws-input px-2.5 py-1.5 text-sm">
+          </label>
+          <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
+            <span>Notes</span>
+            <input id="person-modal-notes" type="text" class="ws-input px-2.5 py-1.5 text-sm" placeholder="Optional staff notes">
+          </label>
+          <button type="submit" class="ws-btn-primary px-4 py-1.5 text-xs font-bold cursor-pointer">Save</button>
+        </form>
+
+        <!-- Encodings Gallery -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">Face Encodings (<span id="person-modal-enc-count">0</span>)</h3>
+          </div>
+          <div id="person-modal-encodings" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2"></div>
+        </div>
+
+        <!-- Recent Arrivals -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">Recent Arrivals (<span id="person-modal-arr-count">0</span>)</h3>
+            <button id="person-modal-view-all-arrivals" type="button" class="text-xs font-semibold text-[var(--accent)] underline cursor-pointer">View all in Arrivals tab →</button>
+          </div>
+          <div id="person-modal-arrivals" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[3px] max-h-[240px] overflow-y-auto thin-scroll"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Merge Modal -->
+  <div id="merge-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75" role="dialog" aria-modal="true" aria-labelledby="merge-modal-title">
+    <div class="ws-panel w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="ws-panel-head px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <h2 id="merge-modal-title" class="text-sm font-bold">Merge People</h2>
+        <button id="merge-modal-close" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Cancel</button>
+      </div>
+      <div class="p-4 overflow-y-auto thin-scroll flex flex-col gap-3">
+        <p class="text-xs text-[var(--muted)]">
+          All face encodings and arrivals from the source person(s) will move into the chosen target person, overlapping arrivals will be deduplicated, and the source records will be deleted.
+        </p>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)] mb-1">People to merge</div>
+          <div id="merge-modal-sources" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="merge-modal-target-pick-wrap">
+          <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)] mb-2">
+            <span>Search target person (or pick from list below)</span>
+            <input id="merge-modal-search" type="search" placeholder="Type name or ID..." class="ws-input px-2.5 py-1.5 text-xs">
+          </label>
+          <div id="merge-modal-candidates" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[3px] max-h-[220px] overflow-y-auto thin-scroll"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+          <span id="merge-modal-summary" class="text-xs font-mono text-[var(--muted)] truncate"></span>
+          <button id="merge-modal-confirm" type="button" class="ws-btn-primary px-4 py-1.5 text-xs font-bold cursor-pointer" disabled>
+            Confirm Merge
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshot Lightbox Modal -->
+  <div id="snapshot-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80" role="dialog" aria-modal="true" aria-labelledby="snapshot-modal-title">
+    <div class="ws-panel w-full max-w-5xl overflow-hidden flex flex-col">
+      <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 id="snapshot-modal-title" class="text-sm font-bold truncate">Arrival Snapshot</h2>
+          <p id="snapshot-modal-meta" class="text-[11px] font-mono text-[var(--muted)] truncate"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="snapshot-modal-prev" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Prev</button>
+          <button id="snapshot-modal-next" type="button" class="ws-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Next</button>
+          <button id="snapshot-modal-close" type="button" class="ws-btn-primary px-2.5 py-1 text-xs font-bold cursor-pointer">Close</button>
+        </div>
+      </div>
+      <div class="bg-black flex items-center justify-center max-h-[80vh]">
+        <img id="snapshot-modal-img" alt="Arrival camera snapshot" class="max-w-full max-h-[80vh] object-contain block">
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/75" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="ws-panel w-full max-w-md overflow-hidden">
+      <div class="ws-panel-head px-4 py-2.5">
+        <h2 id="confirm-modal-title" class="text-sm font-bold">Confirm Action</h2>
+      </div>
+      <div class="p-4 flex flex-col gap-3">
+        <p id="confirm-modal-message" class="text-xs sm:text-sm text-[var(--ink)]"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="confirm-modal-cancel" type="button" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">Cancel</button>
+          <button id="confirm-modal-ok" type="button" class="ws-btn-primary px-3 py-1.5 text-xs font-bold cursor-pointer">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Floating Tooltip -->
+  <div
+    id="facer-tooltip"
+    class="hidden fixed z-50 pointer-events-none px-2.5 py-1.5 rounded-[3px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] text-xs font-mono shadow-sm"
+  ></div>
+
+  <script type="module" src="/src/facer.js"></script>
+</body>
+</html>
