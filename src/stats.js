@@ -39,6 +39,7 @@ const els = {
   recentCountLabel: document.getElementById('recent-count-label'),
   recentEntriesList: document.getElementById('recent-entries-list'),
   tooltip: document.getElementById('stats-tooltip'),
+  facerLink: document.getElementById('stats-facer-link'),
 };
 
 function setIcon(target, name, className = 'w-3.5 h-3.5') {
@@ -597,6 +598,16 @@ function init() {
   });
 
   loadStats();
+  if (els.facerLink) {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.authenticated === true) {
+          els.facerLink.classList.remove('hidden');
+        }
+      })
+      .catch(() => {});
+  }
   setInterval(() => {
     if (!document.hidden) {
       loadStats();

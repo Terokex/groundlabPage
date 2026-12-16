@@ -13,6 +13,7 @@ const {
 const auth = require('./lib/auth');
 const printers = require('./lib/printers');
 const counterStats = require('./lib/counterStats');
+const facer = require('./lib/facer');
 
 loadEnv();
 
@@ -84,6 +85,8 @@ function serveStaticFile(res, distDir, reqPath) {
     targetRel = '/admin.html';
   } else if (targetRel === '/stats' || targetRel === '/stats/' || targetRel === '/stats.html') {
     targetRel = '/stats.html';
+  } else if (targetRel === '/facer' || targetRel === '/facer/' || targetRel === '/facer.html') {
+    targetRel = '/facer.html';
   }
 
   const resolvedDist = path.resolve(distDir);
@@ -96,7 +99,12 @@ function serveStaticFile(res, distDir, reqPath) {
 
   fs.stat(fullPath, (statErr, stat) => {
     if (statErr || !stat.isFile()) {
-      if (targetRel === '/index.html' || targetRel === '/admin.html' || targetRel === '/stats.html') {
+      if (
+        targetRel === '/index.html' ||
+        targetRel === '/admin.html' ||
+        targetRel === '/stats.html' ||
+        targetRel === '/facer.html'
+      ) {
         res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Frontend bundle not built yet. Run "npm run build" first.');
         return;
@@ -452,6 +460,339 @@ async function handleApiRequest(req, res) {
 
     sendJson(res, 404, { error: 'Unknown admin endpoint' });
     return true;
+  }
+
+  if (pathname.startsWith('/api/facer/')) {
+    if (!auth.verifySession(req)) {
+      sendJson(res, 401, { error: 'Unauthorized' });
+      return true;
+    }
+
+    try {
+      if (pathname === '/api/facer/health' && method === 'GET') {
+        sendJson(res, 200, await facer.getFacerHealth());
+        return true;
+      }
+
+      if (pathname === '/api/facer/status' && method === 'GET') {
+        sendJson(res, 200, await facer.fetchFacerJson('/api/status'));
+        return true;
+      }
+
+      if (pathname === '/api/facer/overview' && method === 'GET') {
+        const config = store.readConfig();
+        const range = urlObj.searchParams.get('range') || '24h';
+        const heatmap = urlObj.searchParams.get('heatmap') || '30d';
+        const tz = urlObj.searchParams.get('tz') || config.timezone || 'Europe/Riga';
+        sendJson(res, 200, await facer.getFacerOverview({ range, heatmap, tz }));
+        return true;
+      }
+
+      if (pathname === '/api/facer/people' && method === 'GET') {
+        const params = {
+          labeled: urlObj.searchParams.get('labeled'),
+          unlabeled: urlObj.searchParams.get('unlabeled'),
+          search: urlObj.searchParams.get('search'),
+          sort: urlObj.searchParams.get('sort'),
+          limit: urlObj.searchParams.get('limit'),
+          offset: urlObj.searchParams.get('offset'),
+        };
+        sendJson(res, 200, await facer.fetchFacerJson('/api/people', { params }));
+        return true;
+      }
+
+      if (pathname === '/api/facer/people/duplicates' && method === 'GET') {
+        const rawThresh = urlObj.searchParams.get('threshold');
+        const rawLimit = urlObj.searchParams.get('limit');
+        const unlabeledOnly = urlObj.searchParams.get('unlabeled_only') === 'true';
+        const threshold = rawThresh !== null && rawThresh !== '' ? Number(rawThresh) : 0.28;
+        const limit = rawLimit !== null && rawLimit !== '' ? Number(rawLimit) : 40;
+        sendJson(
+          res,
+          200,
+          await facer.findDuplicateCandidates({ threshold, limit, unlabeledOnly })
+        );
+        return true;
+      }
+
+      if (pathname === '/api/facer/people/merge' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const sourceId = typeof body.source_id === 'string' ? body.source_id.trim() : '';
+        const targetId = typeof body.target_id === 'string' ? body.target_id.trim() : '';
+        if (!sourceId || !targetId) {
+          sendJson(res, 400, { error: 'source_id and target_id are required' });
+          return true;
+        }
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson('/api/people/merge', {
+            method: 'POST',
+            body: { source_id: sourceId, target_id: targetId },
+          })
+        );
+        return true;
+      }
+
+      if (pathname === '/api/facer/people/batch-merge' && method === 'POST') {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, await facer.batchMergePeople(body.source_ids, body.target_id));
+        return true;
+      }
+
+      if (pathname === '/api/facer/people/batch-delete' && method === 'POST') {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, await facer.batchDeletePeople(body.person_ids));
+        return true;
+      }
+
+      const personMatch = /^\/api\/facer\/people\/([^/]+)$/.exec(pathname);
+      if (personMatch) {
+        const personId = personMatch[1];
+        if (method === 'GET') {
+          const arrivalsLimit = urlObj.searchParams.get('arrivals_limit');
+          sendJson(
+            res,
+            200,
+            await facer.fetchFacerJson(`/api/people/${encodeURIComponent(personId)}`, {
+              params: { arrivals_limit: arrivalsLimit },
+            })
+          );
+          return true;
+        }
+        if (method === 'PATCH') {
+          const body = await readJsonBody(req);
+          const payload = {
+            label: typeof body.label === 'string' ? body.label : '',
+          };
+          if (body.notes !== undefined && body.notes !== null) {
+            payload.notes = String(body.notes);
+          }
+          sendJson(
+            res,
+            200,
+            await facer.fetchFacerJson(`/api/people/${encodeURIComponent(personId)}`, {
+              method: 'PATCH',
+              body: payload,
+            })
+          );
+          return true;
+        }
+        if (method === 'DELETE') {
+          sendJson(
+            res,
+            200,
+            await facer.fetchFacerJson(`/api/people/${encodeURIComponent(personId)}`, {
+              method: 'DELETE',
+            })
+          );
+          return true;
+        }
+      }
+
+      const encodingMatch = /^\/api\/facer\/encodings\/([^/]+)$/.exec(pathname);
+      if (encodingMatch && method === 'DELETE') {
+        const encodingId = encodingMatch[1];
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson(`/api/encodings/${encodeURIComponent(encodingId)}`, {
+            method: 'DELETE',
+          })
+        );
+        return true;
+      }
+
+      if (pathname === '/api/facer/arrivals' && method === 'GET') {
+        const params = {
+          person_id: urlObj.searchParams.get('person_id'),
+          label: urlObj.searchParams.get('label'),
+          is_labeled: urlObj.searchParams.get('is_labeled'),
+          source: urlObj.searchParams.get('source'),
+          from: urlObj.searchParams.get('from'),
+          to: urlObj.searchParams.get('to'),
+          min_confidence: urlObj.searchParams.get('min_confidence'),
+          has_snapshot: urlObj.searchParams.get('has_snapshot'),
+          limit: urlObj.searchParams.get('limit'),
+          offset: urlObj.searchParams.get('offset'),
+        };
+        sendJson(res, 200, await facer.fetchFacerJson('/api/arrivals', { params }));
+        return true;
+      }
+
+      if (pathname === '/api/facer/arrivals.csv' && method === 'GET') {
+        const params = {
+          person_id: urlObj.searchParams.get('person_id'),
+          label: urlObj.searchParams.get('label'),
+          is_labeled: urlObj.searchParams.get('is_labeled'),
+          source: urlObj.searchParams.get('source'),
+          from: urlObj.searchParams.get('from'),
+          to: urlObj.searchParams.get('to'),
+          min_confidence: urlObj.searchParams.get('min_confidence'),
+          limit: urlObj.searchParams.get('limit'),
+        };
+        await facer.proxyFacerBinary(res, '/api/arrivals.csv', {
+          params,
+          defaultContentType: 'text/csv; charset=utf-8',
+          contentDisposition: 'attachment; filename="arrivals.csv"',
+        });
+        return true;
+      }
+
+      if (pathname === '/api/facer/arrivals/deduplicate' && method === 'POST') {
+        const body = await readJsonBody(req);
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson('/api/arrivals/deduplicate', {
+            method: 'POST',
+            body,
+          })
+        );
+        return true;
+      }
+
+      const arrivalMatch = /^\/api\/facer\/arrivals\/([^/]+)$/.exec(pathname);
+      if (arrivalMatch && method === 'DELETE') {
+        const arrivalId = arrivalMatch[1];
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson(`/api/arrivals/${encodeURIComponent(arrivalId)}`, {
+            method: 'DELETE',
+          })
+        );
+        return true;
+      }
+
+      const faceMatch = /^\/api\/facer\/faces\/([^/]+)$/.exec(pathname);
+      if (faceMatch && method === 'GET') {
+        const filename = faceMatch[1];
+        if (!facer.isSafeFilename(filename)) {
+          sendJson(res, 400, { error: 'Invalid filename' });
+          return true;
+        }
+        await facer.proxyFacerBinary(res, `/api/faces/${encodeURIComponent(filename)}`, {
+          defaultContentType: 'image/jpeg',
+          cacheControl: 'private, max-age=300',
+        });
+        return true;
+      }
+
+      const snapshotMatch = /^\/api\/facer\/snapshots\/([^/]+)$/.exec(pathname);
+      if (snapshotMatch && method === 'GET') {
+        const filename = snapshotMatch[1];
+        if (!facer.isSafeFilename(filename)) {
+          sendJson(res, 400, { error: 'Invalid filename' });
+          return true;
+        }
+        await facer.proxyFacerBinary(res, `/api/snapshots/${encodeURIComponent(filename)}`, {
+          defaultContentType: 'image/jpeg',
+          cacheControl: 'private, max-age=300',
+        });
+        return true;
+      }
+
+      if (pathname === '/api/facer/snapshots/cleanup' && method === 'POST') {
+        const body = await readJsonBody(req);
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson('/api/snapshots/cleanup', {
+            method: 'POST',
+            body,
+          })
+        );
+        return true;
+      }
+
+      if (pathname === '/api/facer/preview-frame' && method === 'GET') {
+        await facer.proxyFacerBinary(res, '/api/preview-frame', {
+          params: { pos_sec: urlObj.searchParams.get('pos_sec') },
+          defaultContentType: 'image/jpeg',
+          cacheControl: 'private, no-store',
+        });
+        return true;
+      }
+
+      if (pathname === '/api/facer/config' && method === 'GET') {
+        sendJson(res, 200, await facer.fetchFacerJson('/api/config'));
+        return true;
+      }
+
+      if (pathname === '/api/facer/config' && method === 'PATCH') {
+        const body = await readJsonBody(req);
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson('/api/config', {
+            method: 'PATCH',
+            body,
+          })
+        );
+        return true;
+      }
+
+      if (pathname === '/api/facer/reload-cache' && method === 'POST') {
+        sendJson(
+          res,
+          200,
+          await facer.fetchFacerJson('/api/internal/reload-cache', { method: 'POST' })
+        );
+        return true;
+      }
+
+      if (pathname === '/api/facer/backfill/runs' && method === 'GET') {
+        const params = {
+          camera: urlObj.searchParams.get('camera'),
+          status: urlObj.searchParams.get('status'),
+          limit: urlObj.searchParams.get('limit'),
+          offset: urlObj.searchParams.get('offset'),
+        };
+        sendJson(res, 200, await facer.fetchFacerJson('/api/backfill/runs', { params }));
+        return true;
+      }
+
+      if (pathname === '/api/facer/backfill/segments' && method === 'GET') {
+        const params = {
+          run_id: urlObj.searchParams.get('run_id'),
+          camera: urlObj.searchParams.get('camera'),
+          status: urlObj.searchParams.get('status'),
+          limit: urlObj.searchParams.get('limit'),
+          offset: urlObj.searchParams.get('offset'),
+        };
+        sendJson(res, 200, await facer.fetchFacerJson('/api/backfill/segments', { params }));
+        return true;
+      }
+
+      if (pathname === '/api/facer/export/json' && method === 'GET') {
+        await facer.proxyFacerBinary(res, '/api/export/json', {
+          params: { include_vectors: urlObj.searchParams.get('include_vectors') },
+          timeoutMs: 30000,
+          defaultContentType: 'application/json; charset=utf-8',
+          contentDisposition: 'attachment; filename="facer-export.json"',
+        });
+        return true;
+      }
+
+      if (pathname === '/api/facer/export/db' && method === 'GET') {
+        await facer.proxyFacerBinary(res, '/api/export/db', {
+          timeoutMs: 30000,
+          defaultContentType: 'application/vnd.sqlite3',
+          contentDisposition: 'attachment; filename="facial_recognition.db"',
+        });
+        return true;
+      }
+
+      sendJson(res, 404, { error: 'Unknown Facer endpoint' });
+      return true;
+    } catch (err) {
+      sendJson(res, err.statusCode || 502, {
+        error: err.message || 'Facer API request failed',
+        unreachable: Boolean(err.unreachable),
+      });
+      return true;
+    }
   }
 
   if (pathname.startsWith('/api/')) {
