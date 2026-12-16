@@ -89,6 +89,12 @@ function hideTooltip() {
   if (els.tooltip) els.tooltip.classList.add('hidden');
 }
 
+function setStatusPillContent(label, { pulse = false } = {}) {
+  const dot = document.createElement('span');
+  dot.className = pulse ? 'facer-status-dot is-live' : 'facer-status-dot';
+  els.statusPill.replaceChildren(dot, document.createTextNode(label));
+}
+
 function renderStatusPill(live, isOffline, authStateLabel = null) {
   els.statusPill.className =
     'inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold font-mono rounded-[2px] border';
@@ -99,7 +105,7 @@ function renderStatusPill(live, isOffline, authStateLabel = null) {
       'bg-[var(--surface-alt)]',
       'text-[var(--muted)]'
     );
-    els.statusPill.textContent = authStateLabel;
+    setStatusPillContent(authStateLabel);
     return;
   }
 
@@ -109,7 +115,7 @@ function renderStatusPill(live, isOffline, authStateLabel = null) {
       'bg-[var(--closed-bg)]',
       'text-[var(--closed-ink)]'
     );
-    els.statusPill.textContent = 'FACER OFFLINE';
+    setStatusPillContent('RECOGNITION OFFLINE');
     return;
   }
 
@@ -120,14 +126,14 @@ function renderStatusPill(live, isOffline, authStateLabel = null) {
       'bg-[var(--open-bg)]',
       'text-[var(--open-ink)]'
     );
-    els.statusPill.textContent = `LIVE · ${st.toUpperCase()}`;
+    setStatusPillContent(`LIVE · ${st.toUpperCase()}`, { pulse: true });
   } else {
     els.statusPill.classList.add(
       'border-[var(--maybe-border)]',
       'bg-[var(--maybe-bg)]',
       'text-[var(--maybe-ink)]'
     );
-    els.statusPill.textContent = st ? st.toUpperCase() : 'ONLINE';
+    setStatusPillContent(st ? st.toUpperCase() : 'ONLINE');
   }
 }
 
@@ -152,6 +158,8 @@ let modals = null;
 async function refreshActiveTab() {
   if (!isAuthenticated) return;
   els.refreshBtn.disabled = true;
+  els.refreshBtn.setAttribute('aria-busy', 'true');
+  els.refreshIcon.classList.add('is-spinning');
   try {
     setErrorBanner('');
     if (activeTab === 'overview') {
@@ -165,12 +173,14 @@ async function refreshActiveTab() {
       await tabs.system.load();
     }
   } catch (err) {
-    setErrorBanner(err.message || 'Unable to reach Facer API.');
+    setErrorBanner(err.message || 'Unable to reach the Facial Recognition service.');
     if (err.unreachable) {
       renderStatusPill(null, true);
     }
   } finally {
     els.refreshBtn.disabled = false;
+    els.refreshBtn.removeAttribute('aria-busy');
+    els.refreshIcon.classList.remove('is-spinning');
   }
 }
 
@@ -187,6 +197,8 @@ function switchTab(nextTab, { skipLoad = false } = {}) {
     btn.classList.toggle('ws-btn', !active);
     btn.classList.toggle('font-bold', active);
     btn.classList.toggle('font-semibold', !active);
+    btn.setAttribute('aria-selected', String(active));
+    btn.tabIndex = active ? 0 : -1;
   }
 
   for (const [key, panel] of Object.entries(els.tabPanels)) {
@@ -269,7 +281,7 @@ function initModules() {
     onStatusUpdated: (data, err) => {
       if (err) {
         renderStatusPill(null, true);
-        els.metaLine.textContent = 'Facer API unreachable';
+        els.metaLine.textContent = 'Facial Recognition service unreachable';
         return;
       }
       currentTimezone = data.timezone || 'Europe/Riga';
@@ -279,7 +291,7 @@ function initModules() {
         minute: '2-digit',
         second: '2-digit',
       });
-      els.metaLine.textContent = `Updated ${updated} · ${currentTimezone}`;
+      els.metaLine.textContent = `Updated ${updated} · ${currentTimezone} · auto-refresh 30s`;
 
       const s = data.summary || {};
       const unlabeled = Number(s.unlabeled_people) || 0;
@@ -339,6 +351,23 @@ function init() {
     const btn = ev.target.closest('button[data-tab]');
     if (!btn || btn.dataset.tab === activeTab) return;
     switchTab(btn.dataset.tab);
+  });
+
+  els.tabBar.addEventListener('keydown', (ev) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(ev.key)) return;
+    const buttons = Array.from(els.tabBar.querySelectorAll('button[data-tab]'));
+    if (buttons.length === 0) return;
+    ev.preventDefault();
+    const currentIndex = Math.max(0, buttons.indexOf(document.activeElement));
+    let nextIndex = currentIndex;
+    if (ev.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+    else if (ev.key === 'ArrowRight') nextIndex = (currentIndex + 1) % buttons.length;
+    else if (ev.key === 'Home') nextIndex = 0;
+    else if (ev.key === 'End') nextIndex = buttons.length - 1;
+    const nextBtn = buttons[nextIndex];
+    nextBtn.focus();
+    switchTab(nextBtn.dataset.tab);
   });
 
   window.addEventListener('hashchange', () => {

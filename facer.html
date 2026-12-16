@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Groundlab · Facer</title>
+  <title>Groundlab · Facial Recognition</title>
   <script>
     (function () {
       try {
@@ -18,19 +18,33 @@
 
     <!-- Top Header Bar -->
     <header class="ws-panel border-t-4 border-t-[var(--accent)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <h1 class="text-base sm:text-lg font-bold leading-tight">Groundlab · Facer</h1>
-          <span
-            id="facer-status-pill"
-            class="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold font-mono rounded-[2px] border border-[var(--border)] bg-[var(--surface-alt)] text-[var(--muted)]"
-          >
-            Checking auth...
-          </span>
+      <div class="flex items-start gap-3 min-w-0">
+        <div class="hidden sm:flex w-10 h-10 shrink-0 items-center justify-center rounded-[3px] border border-[var(--border)] bg-[var(--surface-alt)] text-[var(--accent)]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+            <path d="M4 8V5a1 1 0 0 1 1-1h3" />
+            <path d="M16 4h3a1 1 0 0 1 1 1v3" />
+            <path d="M20 16v3a1 1 0 0 1-1 1h-3" />
+            <path d="M8 20H5a1 1 0 0 1-1-1v-3" />
+            <path d="M9 10h.01" />
+            <path d="M15 10h.01" />
+            <path d="M9.5 15a3.5 3.5 0 0 0 5 0" />
+          </svg>
         </div>
-        <p id="facer-meta-line" class="text-xs text-[var(--muted)] mt-0.5 font-mono">
-          Staff face recognition &amp; arrival console
-        </p>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-base sm:text-lg font-bold leading-tight">Groundlab · Facial Recognition</h1>
+            <span
+              id="facer-status-pill"
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold font-mono rounded-[2px] border border-[var(--border)] bg-[var(--surface-alt)] text-[var(--muted)]"
+              aria-live="polite"
+            >
+              Checking auth...
+            </span>
+          </div>
+          <p id="facer-meta-line" class="text-xs text-[var(--muted)] mt-0.5 font-mono">
+            People catalogue, arrival history &amp; recognition health
+          </p>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -46,7 +60,8 @@
         <button
           id="facer-refresh-btn"
           type="button"
-          class="hidden ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer"
+          class="hidden ws-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          title="Refresh the current section"
         >
           <span id="facer-refresh-icon"></span>
           <span>Refresh</span>
@@ -81,7 +96,7 @@
     <section id="facer-unconfigured-view" class="hidden ws-panel border-t-4 border-t-[var(--accent)] p-5 max-w-xl mx-auto w-full">
       <h2 class="text-base font-bold mb-2">Admin Password Not Configured</h2>
       <p class="text-sm text-[var(--muted)]">
-        To enable the GroundLAB Facer console, set <code class="px-1 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] font-mono text-xs">ADMIN_PASSWORD</code> in <code class="font-mono text-xs">.env</code> and refresh this page.
+        To enable the GroundLAB Facial Recognition console, set <code class="px-1 py-0.5 bg-[var(--surface-alt)] border border-[var(--border)] font-mono text-xs">ADMIN_PASSWORD</code> in <code class="font-mono text-xs">.env</code> and refresh this page.
       </p>
     </section>
 
@@ -92,7 +107,7 @@
       </div>
       <form id="facer-login-form" class="p-4 flex flex-col gap-3">
         <p class="text-xs text-[var(--muted)]">
-          Facer contains face thumbnails, camera snapshots, and people management controls. Sign in with the Staff Admin password to continue.
+          Facial Recognition contains face thumbnails, camera snapshots, and people management controls. Sign in with the Staff Admin password to continue.
         </p>
         <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
           <span>Admin Password</span>
@@ -126,20 +141,47 @@
       ></div>
 
       <!-- Tab Bar -->
-      <nav class="ws-panel px-2 py-1.5 flex flex-wrap items-center justify-between gap-2" aria-label="Facer sections">
-        <div id="facer-tab-bar" class="inline-flex flex-wrap items-center gap-1" role="tablist">
-          <button type="button" role="tab" data-tab="overview" class="ws-btn-primary px-3 py-1.5 text-xs font-bold cursor-pointer">
-            Overview
+      <nav class="ws-panel px-2 py-1.5 flex flex-wrap items-center justify-between gap-2" aria-label="Facial Recognition sections">
+        <div id="facer-tab-bar" class="inline-flex flex-wrap items-center gap-1" role="tablist" aria-label="Facial Recognition sections">
+          <button type="button" role="tab" id="facer-tab-overview" aria-controls="tab-overview" aria-selected="true" data-tab="overview" class="ws-btn-primary px-3 py-1.5 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+              <rect width="7" height="7" x="3" y="3" rx="1" />
+              <rect width="7" height="7" x="14" y="3" rx="1" />
+              <rect width="7" height="7" x="14" y="14" rx="1" />
+              <rect width="7" height="7" x="3" y="14" rx="1" />
+            </svg>
+            <span>Overview</span>
           </button>
-          <button type="button" role="tab" data-tab="people" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+          <button type="button" role="tab" id="facer-tab-people" aria-controls="tab-people" aria-selected="false" data-tab="people" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
             <span>People</span>
             <span id="tab-people-unlabeled-badge" class="hidden px-1.5 py-0.2 rounded-[2px] text-[10px] font-mono font-bold bg-[var(--maybe-bg)] text-[var(--maybe-ink)] border border-[var(--maybe-border)]">0</span>
           </button>
-          <button type="button" role="tab" data-tab="arrivals" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">
-            Arrivals
+          <button type="button" role="tab" id="facer-tab-arrivals" aria-controls="tab-arrivals" aria-selected="false" data-tab="arrivals" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+              <path d="M12 8v4l3 3" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+            <span>Arrivals</span>
           </button>
-          <button type="button" role="tab" data-tab="system" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer">
-            System
+          <button type="button" role="tab" id="facer-tab-system" aria-controls="tab-system" aria-selected="false" data-tab="system" class="ws-btn px-3 py-1.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+              <line x1="4" x2="4" y1="21" y2="14" />
+              <line x1="4" x2="4" y1="10" y2="3" />
+              <line x1="12" x2="12" y1="21" y2="12" />
+              <line x1="12" x2="12" y1="8" y2="3" />
+              <line x1="20" x2="20" y1="21" y2="16" />
+              <line x1="20" x2="20" y1="12" y2="3" />
+              <line x1="2" x2="6" y1="14" y2="14" />
+              <line x1="10" x2="14" y1="8" y2="8" />
+              <line x1="18" x2="22" y1="16" y2="16" />
+            </svg>
+            <span>System</span>
           </button>
         </div>
 
@@ -147,9 +189,9 @@
       </nav>
 
       <!-- TAB 1: OVERVIEW -->
-      <section id="tab-overview" class="flex flex-col gap-3" role="tabpanel">
+      <section id="tab-overview" class="flex flex-col gap-3" role="tabpanel" aria-labelledby="facer-tab-overview">
         <!-- KPI Summary Cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" aria-label="Facer summary">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" aria-label="Facial recognition summary">
           <div class="ws-panel border-t-2 border-t-[var(--accent)] px-3.5 py-3">
             <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Today</div>
             <div id="facer-kpi-today" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
@@ -181,7 +223,7 @@
           </div>
 
           <div class="ws-panel px-3.5 py-3">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Catalogue</div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">People</div>
             <div id="facer-kpi-people" class="text-2xl sm:text-3xl font-black font-mono mt-1">—</div>
             <div class="text-[11px] mt-0.5 font-mono flex items-center gap-1.5 flex-wrap">
               <span id="facer-kpi-labeled" class="text-[var(--open-ink)]">0 labeled</span>
@@ -195,7 +237,10 @@
         <section class="ws-panel overflow-hidden" aria-label="Arrivals over time">
           <div class="ws-panel-head px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-3 min-w-0">
-              <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Arrivals Over Time</h2>
+              <div class="min-w-0">
+                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Arrivals Over Time</h2>
+                <p class="text-[11px] font-mono text-[var(--muted)]">Recognition volume by time bucket</p>
+              </div>
               <span id="facer-chart-summary" class="text-xs font-mono text-[var(--muted)]"></span>
             </div>
 
@@ -248,7 +293,10 @@
             <!-- Top Visitors -->
             <section class="ws-panel overflow-hidden" aria-label="Top visitors">
               <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
-                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Top Visitors (in Window)</h2>
+                <div class="min-w-0">
+                  <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Top Visitors</h2>
+                  <p class="text-[11px] font-mono text-[var(--muted)]">Most frequent people in the chart window</p>
+                </div>
                 <span id="facer-top-visitors-label" class="text-[11px] font-mono text-[var(--muted)]"></span>
               </div>
               <div id="facer-top-visitors-list" class="divide-y divide-[var(--border)] max-h-[340px] overflow-y-auto thin-scroll"></div>
@@ -259,7 +307,10 @@
           <div class="flex flex-col gap-3 min-w-0">
             <section class="ws-panel overflow-hidden" aria-label="Arrivals by weekday">
               <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
-                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Arrivals by Weekday</h2>
+                <div class="min-w-0">
+                  <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Arrivals by Weekday</h2>
+                  <p class="text-[11px] font-mono text-[var(--muted)]">Distribution in the heatmap window</p>
+                </div>
                 <span id="facer-weekday-total" class="text-[11px] font-mono text-[var(--muted)]"></span>
               </div>
               <div id="facer-weekday-bars" class="p-3 sm:p-4 flex flex-col gap-2"></div>
@@ -267,7 +318,10 @@
 
             <section class="ws-panel overflow-hidden" aria-label="Recent arrivals">
               <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
-                <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Recent Arrivals</h2>
+                <div class="min-w-0">
+                  <h2 class="text-xs sm:text-sm font-bold text-[var(--ink)]">Recent Arrivals</h2>
+                  <p class="text-[11px] font-mono text-[var(--muted)]">Latest recognition events</p>
+                </div>
                 <span id="facer-recent-count" class="text-[11px] font-mono text-[var(--muted)]"></span>
               </div>
               <div id="facer-recent-list" class="divide-y divide-[var(--border)] max-h-[420px] overflow-y-auto thin-scroll"></div>
@@ -277,7 +331,7 @@
       </section>
 
       <!-- TAB 2: PEOPLE -->
-      <section id="tab-people" class="hidden flex flex-col gap-3" role="tabpanel">
+      <section id="tab-people" class="hidden flex flex-col gap-3" role="tabpanel" aria-labelledby="facer-tab-people">
         <!-- Toolbar: Filter, Search, Sort, Find Duplicates -->
         <div class="ws-panel p-3 flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
@@ -372,7 +426,7 @@
       </section>
 
       <!-- TAB 3: ARRIVALS -->
-      <section id="tab-arrivals" class="hidden flex flex-col gap-3" role="tabpanel">
+      <section id="tab-arrivals" class="hidden flex flex-col gap-3" role="tabpanel" aria-labelledby="facer-tab-arrivals">
         <!-- Filters Bar -->
         <form id="arrivals-filter-form" class="ws-panel p-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 items-end">
           <label class="flex flex-col gap-1 text-[11px] font-semibold text-[var(--muted)]">
@@ -413,6 +467,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div class="flex flex-wrap items-center gap-3 text-xs">
             <span id="arrivals-total-meta" class="font-mono text-[var(--muted)]"></span>
+            <span id="arrivals-active-filters" class="hidden px-1.5 py-0.5 rounded-[2px] border border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent)] text-[10px] font-mono font-bold"></span>
             <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px]">
               <input id="arrivals-filter-snapshot" type="checkbox" class="accent-[var(--accent)]">
               <span>Has snapshot only</span>
@@ -460,7 +515,7 @@
       </section>
 
       <!-- TAB 4: SYSTEM -->
-      <section id="tab-system" class="hidden flex flex-col gap-3" role="tabpanel">
+      <section id="tab-system" class="hidden flex flex-col gap-3" role="tabpanel" aria-labelledby="facer-tab-system">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
           <!-- Left: Live Status & Preview Frame with Door ROI -->
           <div class="flex flex-col gap-3">
@@ -486,7 +541,7 @@
               </div>
               <div class="p-3 bg-black/90 flex items-center justify-center">
                 <div class="relative w-full max-w-full overflow-hidden">
-                  <img id="system-preview-img" alt="Facer camera preview" class="w-full h-auto block rounded-[2px]">
+                  <img id="system-preview-img" alt="Facial recognition camera preview" class="w-full h-auto block rounded-[2px]">
                   <div
                     id="system-roi-overlay"
                     class="hidden absolute border-2 border-[var(--accent)] bg-[var(--accent)]/15 pointer-events-none"
@@ -526,13 +581,13 @@
           <section class="ws-panel overflow-hidden">
             <div class="ws-panel-head px-3.5 py-2 flex items-center justify-between gap-2">
               <h2 class="text-xs sm:text-sm font-bold">Key Recognition &amp; Retention Settings</h2>
-              <span class="text-[11px] font-mono text-[var(--muted)]">Persisted to Facer .env</span>
+              <span class="text-[11px] font-mono text-[var(--muted)]">Persisted to the recognition service .env</span>
             </div>
             <form id="system-config-form" class="p-3.5 flex flex-col gap-3">
               <div id="system-config-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
               <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
                 <span id="system-config-status" class="text-xs font-mono text-[var(--muted)]"></span>
-                <button type="submit" class="ws-btn-primary px-4 py-1.5 text-xs font-bold cursor-pointer">
+                <button id="system-config-save-btn" type="submit" class="ws-btn-primary px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                   Save Changed Settings
                 </button>
               </div>

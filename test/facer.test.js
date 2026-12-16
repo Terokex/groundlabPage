@@ -317,10 +317,12 @@ test('app.js enforces staff auth on /api/facer/* and proxies requests with FACER
   const appUrl = await listen(appServer);
 
   try {
-    // /facer serves facer.html
-    const htmlRes = await fetch(`${appUrl}/facer`);
-    assert.equal(htmlRes.status, 200);
-    assert.equal(await htmlRes.text(), '<html>facer-page</html>');
+    // /facer and the /facial-recognition alias both serve facer.html
+    for (const route of ['/facer', '/facial-recognition']) {
+      const htmlRes = await fetch(`${appUrl}${route}`);
+      assert.equal(htmlRes.status, 200, `Expected 200 for ${route}`);
+      assert.equal(await htmlRes.text(), '<html>facer-page</html>');
+    }
 
     // Unauthenticated /api/facer/* must return 401
     for (const p of [

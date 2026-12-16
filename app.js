@@ -85,7 +85,14 @@ function serveStaticFile(res, distDir, reqPath) {
     targetRel = '/admin.html';
   } else if (targetRel === '/stats' || targetRel === '/stats/' || targetRel === '/stats.html') {
     targetRel = '/stats.html';
-  } else if (targetRel === '/facer' || targetRel === '/facer/' || targetRel === '/facer.html') {
+  } else if (
+    targetRel === '/facer' ||
+    targetRel === '/facer/' ||
+    targetRel === '/facer.html' ||
+    targetRel === '/facial-recognition' ||
+    targetRel === '/facial-recognition/' ||
+    targetRel === '/facial-recognition.html'
+  ) {
     targetRel = '/facer.html';
   }
 
@@ -770,7 +777,7 @@ async function handleApiRequest(req, res) {
           params: { include_vectors: urlObj.searchParams.get('include_vectors') },
           timeoutMs: 30000,
           defaultContentType: 'application/json; charset=utf-8',
-          contentDisposition: 'attachment; filename="facer-export.json"',
+          contentDisposition: 'attachment; filename="facial-recognition-export.json"',
         });
         return true;
       }
@@ -784,11 +791,11 @@ async function handleApiRequest(req, res) {
         return true;
       }
 
-      sendJson(res, 404, { error: 'Unknown Facer endpoint' });
+      sendJson(res, 404, { error: 'Unknown Facial Recognition endpoint' });
       return true;
     } catch (err) {
       sendJson(res, err.statusCode || 502, {
-        error: err.message || 'Facer API request failed',
+        error: err.message || 'Facial Recognition API request failed',
         unreachable: Boolean(err.unreachable),
       });
       return true;

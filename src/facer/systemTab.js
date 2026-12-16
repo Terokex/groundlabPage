@@ -33,6 +33,7 @@ export function createSystemTab({ modals, getTimezone, showToast, onDataChanged 
     configForm: document.getElementById('system-config-form'),
     configFields: document.getElementById('system-config-fields'),
     configStatus: document.getElementById('system-config-status'),
+    configSaveBtn: document.getElementById('system-config-save-btn'),
     backfillMeta: document.getElementById('backfill-runs-meta'),
     backfillBody: document.getElementById('backfill-runs-body'),
     segmentsWrap: document.getElementById('backfill-segments-wrap'),
@@ -145,11 +146,18 @@ export function createSystemTab({ modals, getTimezone, showToast, onDataChanged 
         }
         wrap.append(title, select);
       } else {
+        const specType = String(spec.type || '').toLowerCase();
+        const isNumeric = ['int', 'integer', 'float', 'number'].includes(specType);
         const input = document.createElement('input');
-        input.type = 'text';
+        input.type = isNumeric ? 'number' : 'text';
+        if (isNumeric) {
+          input.step = specType === 'float' ? 'any' : '1';
+          input.inputMode = 'numeric';
+        }
         input.name = key;
         input.dataset.configKey = key;
         input.value = val;
+        if (spec.default !== undefined) input.placeholder = String(spec.default);
         input.className = 'ws-input px-2 py-1 text-xs font-mono';
         wrap.append(title, input);
       }
@@ -166,6 +174,27 @@ export function createSystemTab({ modals, getTimezone, showToast, onDataChanged 
 
     els.configFields.replaceChildren(frag);
     els.configStatus.textContent = '';
+    updateConfigDirtyState();
+  }
+
+  function collectConfigUpdates() {
+    const updates = {};
+    for (const input of els.configFields.querySelectorAll('[data-config-key]')) {
+      const key = input.dataset.configKey;
+      const val = input.value.trim();
+      const orig = initialConfig[key] !== undefined ? String(initialConfig[key]).trim() : '';
+      if (val !== orig) {
+        updates[key] = val;
+      }
+    }
+    return updates;
+  }
+
+  function updateConfigDirtyState() {
+    const changed = Object.keys(collectConfigUpdates()).length;
+    if (els.configSaveBtn) els.configSaveBtn.disabled = changed === 0;
+    els.configStatus.textContent =
+      changed === 0 ? 'No unsaved changes.' : `${changed} unsaved change${changed === 1 ? '' : 's'}.`;
   }
 
   async function loadSegments(runId, camera) {
@@ -298,17 +327,12 @@ export function createSystemTab({ modals, getTimezone, showToast, onDataChanged 
     }
   });
 
+  els.configFields.addEventListener('input', updateConfigDirtyState);
+  els.configFields.addEventListener('change', updateConfigDirtyState);
+
   els.configForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const updates = {};
-    for (const input of els.configFields.querySelectorAll('[data-config-key]')) {
-      const key = input.dataset.configKey;
-      const val = input.value.trim();
-      const orig = initialConfig[key] !== undefined ? String(initialConfig[key]).trim() : '';
-      if (val !== orig) {
-        updates[key] = val;
-      }
-    }
+    const updates = collectConfigUpdates();
 
     if (Object.keys(updates).length === 0) {
       els.configStatus.textContent = 'No changes to save.';
@@ -316,6 +340,7 @@ export function createSystemTab({ modals, getTimezone, showToast, onDataChanged 
     }
 
     els.configStatus.textContent = 'Saving...';
+    if (els.configSaveBtn) els.configSaveBtn.disabled = true;
     try {
       const res = await apiJson('/api/facer/config', {
         method: 'PATCH',
@@ -324,10 +349,15 @@ export function createSystemTab({ modals, getTimezone, showToast, onDataChanged 
       const updatedConfig = (res && res.config) || { ...initialConfig, ...updates };
       initialConfig = { ...updatedConfig };
       applyRoiOverlay(updatedConfig.DOOR_ROI);
-      els.configStatus.textContent = `Saved ${Object.keys(updates).length} setting(s).`;
-      showToast('Facer configuration saved.');
+      updateConfigDirtyState();
+      els.configStatus.textContent =
+        Object.keys(updates).length === 1
+          ? 'Saved 1 setting. No unsaved changes.'
+          : `Saved ${Object.keys(updates).length} settings. No unsaved changes.`;
+      showToast('Facial Recognition settings saved.');
     } catch (err) {
       els.configStatus.textContent = err.message;
+      if (els.configSaveBtn) els.configSaveBtn.disabled = Object.keys(updates).length === 0;
       showToast(err.message, true);
     }
   });

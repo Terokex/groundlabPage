@@ -23,7 +23,12 @@ function groundlabDevPlugin() {
           next();
           return;
         }
-        if (req.url === '/facer' || req.url === '/facer/') {
+        if (
+          req.url === '/facer' ||
+          req.url === '/facer/' ||
+          req.url === '/facial-recognition' ||
+          req.url === '/facial-recognition/'
+        ) {
           req.url = '/facer.html';
           next();
           return;

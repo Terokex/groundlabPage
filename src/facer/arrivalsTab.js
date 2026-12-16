@@ -24,6 +24,7 @@ export function createArrivalsTab({ modals, getTimezone, showToast, onDataChange
     confInput: document.getElementById('arrivals-filter-conf'),
     resetBtn: document.getElementById('arrivals-filter-reset'),
     totalMeta: document.getElementById('arrivals-total-meta'),
+    activeFilters: document.getElementById('arrivals-active-filters'),
     dedupBtn: document.getElementById('arrivals-dedup-btn'),
     csvLink: document.getElementById('arrivals-csv-link'),
     tbody: document.getElementById('arrivals-table-body'),
@@ -63,6 +64,22 @@ export function createArrivalsTab({ modals, getTimezone, showToast, onDataChange
     qs.delete('has_snapshot');
     const query = qs.toString();
     els.csvLink.href = query ? `/api/facer/arrivals.csv?${query}` : '/api/facer/arrivals.csv';
+  }
+
+  function updateFilterBadge() {
+    if (!els.activeFilters) return;
+    const active = [
+      els.labelInput.value.trim(),
+      els.personInput.value.trim(),
+      els.labeledSelect.value,
+      els.sourceInput.value.trim(),
+      els.fromInput.value,
+      els.toInput.value,
+      els.confInput.value.trim(),
+      els.snapshotCheck.checked ? '1' : '',
+    ].filter(Boolean).length;
+    els.activeFilters.textContent = `${active} active filter${active === 1 ? '' : 's'}`;
+    els.activeFilters.classList.toggle('hidden', active === 0);
   }
 
   function renderTable() {
@@ -194,6 +211,7 @@ export function createArrivalsTab({ modals, getTimezone, showToast, onDataChange
 
   async function load() {
     updateCsvLink();
+    updateFilterBadge();
     const qs = buildFilterParams({ includePaging: true });
     const res = await apiJson(`/api/facer/arrivals?${qs.toString()}`);
     currentItems = Array.isArray(res.items) ? res.items : [];
@@ -202,6 +220,8 @@ export function createArrivalsTab({ modals, getTimezone, showToast, onDataChange
     renderPagination();
     return res;
   }
+
+  els.form.addEventListener('input', updateFilterBadge);
 
   els.form.addEventListener('submit', (ev) => {
     ev.preventDefault();
