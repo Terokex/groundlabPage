@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { loadEnv } = require('./lib/env');
+const { DEFAULT_ROOM_ID, ROOM_IDS } = require('./lib/rooms');
 const store = require('./lib/store');
 const {
   computeStatus,
@@ -79,11 +80,31 @@ function readJsonBody(req) {
 
 function serveStaticFile(res, distDir, reqPath) {
   let targetRel = reqPath;
-  if (targetRel === '/' || targetRel === '/index.html') {
+  if (
+    targetRel === '/' ||
+    targetRel === '/index.html' ||
+    targetRel === '/skylab' ||
+    targetRel === '/skylab/' ||
+    targetRel === '/skylab/index.html'
+  ) {
     targetRel = '/index.html';
-  } else if (targetRel === '/admin' || targetRel === '/admin/' || targetRel === '/admin.html') {
+  } else if (
+    targetRel === '/admin' ||
+    targetRel === '/admin/' ||
+    targetRel === '/admin.html' ||
+    targetRel === '/skylab/admin' ||
+    targetRel === '/skylab/admin/' ||
+    targetRel === '/skylab/admin.html'
+  ) {
     targetRel = '/admin.html';
-  } else if (targetRel === '/stats' || targetRel === '/stats/' || targetRel === '/stats.html') {
+  } else if (
+    targetRel === '/stats' ||
+    targetRel === '/stats/' ||
+    targetRel === '/stats.html' ||
+    targetRel === '/skylab/stats' ||
+    targetRel === '/skylab/stats/' ||
+    targetRel === '/skylab/stats.html'
+  ) {
     targetRel = '/stats.html';
   } else if (
     targetRel === '/facer' ||
@@ -147,13 +168,21 @@ function serveStaticFile(res, distDir, reqPath) {
 }
 
 async function handleApiRequest(req, res) {
-  store.ensureDataFile();
   const urlObj = new URL(req.url || '/', 'http://localhost');
   const pathname = decodeURIComponent(urlObj.pathname);
   const method = (req.method || 'GET').toUpperCase();
 
-  if (pathname === '/api/status' && method === 'GET') {
-    const config = store.readConfig();
+  let roomId = DEFAULT_ROOM_ID;
+  let roomPath = pathname;
+  if (pathname.startsWith('/api/skylab/')) {
+    roomId = 'skylab';
+    roomPath = `/api/${pathname.slice('/api/skylab/'.length)}`;
+  }
+
+  store.ensureDataFile(roomId);
+
+  if (roomPath === '/api/status' && method === 'GET') {
+    const config = store.readConfig(roomId);
     const now = new Date();
     const parts = getDateParts(now, config.timezone || 'Europe/Riga');
     sendJson(res, 200, {
@@ -162,20 +191,20 @@ async function handleApiRequest(req, res) {
       site: config.site,
       linkGroups: config.linkGroups,
       cameras: store.sanitizeCamerasForPublic(config.cameras),
-      printerStatuses: printers.getCachedStatuses(config.cameras),
+      printerStatuses: printers.getCachedStatuses(config.cameras, roomId),
     });
     return true;
   }
 
-  if (pathname === '/api/printers' && method === 'GET') {
-    const config = store.readConfig();
-    const statuses = await printers.getFreshStatuses(config.cameras);
+  if (roomPath === '/api/printers' && method === 'GET') {
+    const config = store.readConfig(roomId);
+    const statuses = await printers.getFreshStatuses(config.cameras, roomId);
     sendJson(res, 200, { printers: statuses });
     return true;
   }
 
-  if (pathname === '/api/calendar' && method === 'GET') {
-    const config = store.readConfig();
+  if (roomPath === '/api/calendar' && method === 'GET') {
+    const config = store.readConfig(roomId);
     const now = new Date();
     const parts = getDateParts(now, config.timezone || 'Europe/Riga');
     const monthParam = urlObj.searchParams.get('month');
@@ -194,31 +223,33 @@ async function handleApiRequest(req, res) {
     return true;
   }
 
-  if (pathname === '/api/stats/overview' && method === 'GET') {
-    const config = store.readConfig();
+  if (roomPath === '/api/stats/overview' && method === 'GET') {
+    const config = store.readConfig(roomId);
     const range = urlObj.searchParams.get('range') || '24h';
     const heatmap = urlObj.searchParams.get('heatmap') || '30d';
     const tz = urlObj.searchParams.get('tz') || config.timezone || 'Europe/Riga';
     try {
-      const payload = await counterStats.getStatsOverview({ range, heatmap, tz });
+      const payload = await counterStats.getStatsOverview({ range, heatmap, tz, roomId });
       sendJson(res, 200, payload);
     } catch (err) {
       sendJson(res, err.statusCode || 502, {
         error: err.message || 'Failed to fetch counter statistics',
         unreachable: Boolean(err.unreachable),
+        unconfigured: Boolean(err.unconfigured),
       });
     }
     return true;
   }
 
-  if (pathname === '/api/stats/health' && method === 'GET') {
+  if (roomPath === '/api/stats/health' && method === 'GET') {
     try {
-      const payload = await counterStats.getCounterHealth();
+      const payload = await counterStats.getCounterHealth(roomId);
       sendJson(res, 200, payload);
     } catch (err) {
       sendJson(res, err.statusCode || 502, {
         error: err.message || 'Counter API unreachable',
         unreachable: Boolean(err.unreachable),
+        unconfigured: Boolean(err.unconfigured),
       });
     }
     return true;
@@ -276,14 +307,14 @@ async function handleApiRequest(req, res) {
     return true;
   }
 
-  if (pathname.startsWith('/api/admin/')) {
+  if (roomPath.startsWith('/api/admin/')) {
     if (!auth.verifySession(req)) {
       sendJson(res, 401, { error: 'Unauthorized' });
       return true;
     }
 
-    if (pathname === '/api/admin/config' && method === 'GET') {
-      const config = store.readConfig();
+    if (roomPath === '/api/admin/config' && method === 'GET') {
+      const config = store.readConfig(roomId);
       sendJson(res, 200, {
         config: store.sanitizeConfigForAdmin(config),
         status: computeStatus(config),
@@ -291,13 +322,13 @@ async function handleApiRequest(req, res) {
       return true;
     }
 
-    if (pathname === '/api/admin/config' && method === 'PUT') {
+    if (roomPath === '/api/admin/config' && method === 'PUT') {
       const body = await readJsonBody(req);
       const payload = body && body.config ? body.config : body;
-      const existing = store.readConfig();
+      const existing = store.readConfig(roomId);
       const merged = store.mergePreservedSecrets(payload, existing);
-      const saved = store.writeConfig(merged);
-      printers.invalidateAndRefresh(saved.cameras);
+      const saved = store.writeConfig(merged, roomId);
+      printers.invalidateAndRefresh(saved.cameras, roomId);
       sendJson(res, 200, {
         config: store.sanitizeConfigForAdmin(saved),
         status: computeStatus(saved),
@@ -305,7 +336,7 @@ async function handleApiRequest(req, res) {
       return true;
     }
 
-    if (pathname === '/api/admin/printers/test' && method === 'POST') {
+    if (roomPath === '/api/admin/printers/test' && method === 'POST') {
       const body = await readJsonBody(req);
       const cameraId = typeof body.cameraId === 'string' ? body.cameraId.trim() : '';
       const printerType = body.type === 'bambu' ? 'bambu' : body.type === 'none' ? 'none' : 'prusa';
@@ -316,7 +347,7 @@ async function handleApiRequest(req, res) {
       }
 
       const existingCam = cameraId
-        ? (store.readConfig().cameras || []).find((c) => c && c.id === cameraId)
+        ? (store.readConfig(roomId).cameras || []).find((c) => c && c.id === cameraId)
         : null;
       const existingPrinter = existingCam && existingCam.printer ? existingCam.printer : {};
 
@@ -397,14 +428,14 @@ async function handleApiRequest(req, res) {
       return true;
     }
 
-    if (pathname === '/api/admin/override' && method === 'POST') {
+    if (roomPath === '/api/admin/override' && method === 'POST') {
       const body = await readJsonBody(req);
       const mode = body.mode;
       if (!['auto', 'open', 'closed'].includes(mode)) {
         sendJson(res, 400, { error: 'Invalid override mode' });
         return true;
       }
-      const config = store.readConfig();
+      const config = store.readConfig(roomId);
       const untilEndOfDay = Boolean(body.untilEndOfDay);
       config.override = {
         mode,
@@ -414,7 +445,7 @@ async function handleApiRequest(req, res) {
             ? endOfTodayRigaIso(new Date(), config.timezone)
             : null,
       };
-      const saved = store.writeConfig(config);
+      const saved = store.writeConfig(config, roomId);
       sendJson(res, 200, {
         config: store.sanitizeConfigForAdmin(saved),
         status: computeStatus(saved),
@@ -422,9 +453,9 @@ async function handleApiRequest(req, res) {
       return true;
     }
 
-    if (pathname === '/api/admin/holidays' && method === 'POST') {
+    if (roomPath === '/api/admin/holidays' && method === 'POST') {
       const body = await readJsonBody(req);
-      const config = store.readConfig();
+      const config = store.readConfig(roomId);
       const currentYear = getDateParts(new Date(), config.timezone).year;
       const year = body.year ? Number(body.year) : currentYear;
       if (!Number.isInteger(year) || year < 2020 || year > 2100) {
@@ -455,7 +486,7 @@ async function handleApiRequest(req, res) {
       }
 
       config.exceptions = existing;
-      const saved = store.writeConfig(config);
+      const saved = store.writeConfig(config, roomId);
       sendJson(res, 200, {
         addedCount,
         year,
@@ -812,8 +843,12 @@ async function handleApiRequest(req, res) {
 
 function createAppServer(options = {}) {
   const distDir = options.distDir || path.join(__dirname, 'dist');
-  store.ensureDataFile();
-  printers.startManager(() => store.readConfig().cameras);
+  for (const id of ROOM_IDS) {
+    store.ensureDataFile(id);
+  }
+  printers.startManager(() =>
+    Object.fromEntries(ROOM_IDS.map((id) => [id, store.readConfig(id).cameras]))
+  );
 
   return http.createServer(async (req, res) => {
     try {

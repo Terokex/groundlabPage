@@ -1,6 +1,9 @@
 import './styles/theme.css';
 import { initTheme } from './lib/theme.js';
 import { createIconSvg } from './lib/icons.js';
+import { detectRoom, renderRoomSwitcher } from './lib/room.js';
+
+const room = detectRoom();
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const POLL_INTERVAL_MS = 30000;
@@ -12,6 +15,9 @@ let isFetching = false;
 let currentTimezone = 'Europe/Riga';
 
 const els = {
+  statsHeading: document.getElementById('stats-heading'),
+  roomSwitcher: document.getElementById('room-switcher'),
+  statsBackLink: document.getElementById('stats-back-link'),
   statusPill: document.getElementById('counter-status-pill'),
   metaLine: document.getElementById('stats-meta-line'),
   refreshBtn: document.getElementById('stats-refresh-btn'),
@@ -127,10 +133,20 @@ function updateSegmentedButtons() {
   }
 }
 
-function renderStatusPill(runtime, isOffline) {
+function renderStatusPill(runtime, isOffline, isUnconfigured = false) {
   if (!els.statusPill) return;
   els.statusPill.className =
     'inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold font-mono rounded-[2px] border';
+
+  if (isUnconfigured) {
+    els.statusPill.classList.add(
+      'border-[var(--maybe-border)]',
+      'bg-[var(--maybe-bg)]',
+      'text-[var(--maybe-ink)]'
+    );
+    els.statusPill.textContent = 'NOT CONFIGURED';
+    return;
+  }
 
   if (isOffline || !runtime) {
     els.statusPill.classList.add(
@@ -519,11 +535,12 @@ async function loadStats() {
       range: selectedRange,
       heatmap: selectedHeatmap,
     });
-    const res = await fetch(`/api/stats/overview?${qs.toString()}`, { cache: 'no-store' });
+    const res = await fetch(`${room.apiBase}/stats/overview?${qs.toString()}`, { cache: 'no-store' });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || `HTTP ${res.status}`);
       err.unreachable = Boolean(data.unreachable);
+      err.unconfigured = Boolean(data.unconfigured);
       throw err;
     }
 
@@ -548,13 +565,16 @@ async function loadStats() {
       els.metaLine.textContent = `Updated ${updated} · Polling every 30s · ${currentTimezone}`;
     }
   } catch (err) {
-    renderStatusPill(null, true);
+    const isUnconfigured = Boolean(err && err.unconfigured);
+    renderStatusPill(null, true, isUnconfigured);
     if (els.errorBanner) {
       els.errorBanner.textContent = err.message || 'Unable to load statistics from groundCounter.';
       els.errorBanner.classList.remove('hidden');
     }
     if (els.metaLine) {
-      els.metaLine.textContent = 'Counter API unreachable — retrying every 30s';
+      els.metaLine.textContent = isUnconfigured
+        ? `${room.label} counter API not configured`
+        : 'Counter API unreachable — retrying every 30s';
     }
   } finally {
     isFetching = false;
@@ -563,6 +583,14 @@ async function loadStats() {
 }
 
 function init() {
+  document.title = `${room.label} · Entry Statistics`;
+  if (els.statsHeading) els.statsHeading.textContent = `${room.label} · Entry Statistics`;
+  if (els.statsBackLink) {
+    els.statsBackLink.href = room.dashboardUrl;
+    els.statsBackLink.textContent = `← Back to ${room.label}`;
+  }
+  renderRoomSwitcher(els.roomSwitcher, room.id, 'stats');
+
   initTheme(els.themeToggleBtn, updateThemeToggle);
   setIcon(els.refreshIcon, 'refresh', 'w-3.5 h-3.5');
   updateSegmentedButtons();
@@ -598,7 +626,7 @@ function init() {
   });
 
   loadStats();
-  if (els.facerLink) {
+  if (els.facerLink && room.hasFacer) {
     fetch('/api/auth/me', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {

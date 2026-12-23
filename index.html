@@ -9,13 +9,17 @@
       try {
         var t = localStorage.getItem('groundlab_theme');
         if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        if (location.pathname === '/skylab' || location.pathname.indexOf('/skylab/') === 0) {
+          document.documentElement.setAttribute('data-room', 'skylab');
+          document.title = 'Skylab';
+        }
       } catch (e) {}
     })();
   </script>
 </head>
 <body class="dashboard-body">
   <div class="w-full p-2 lg:h-dvh flex flex-col min-h-0">
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,32vw)] xl:grid-cols-[minmax(0,1fr)_minmax(380px,480px)] gap-2 lg:flex-1 lg:min-h-0">
+    <div id="dashboard-layout-grid" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,32vw)] xl:grid-cols-[minmax(0,1fr)_minmax(380px,480px)] gap-2 lg:flex-1 lg:min-h-0">
 
       <!-- Left Area: ~30% Status Banner, Compact Offers Bar, Bottom 2-Column Split (Links | Month Calendar) -->
       <main class="flex flex-col gap-2 min-h-0 lg:h-full">
@@ -30,28 +34,33 @@
               Groundlab is currently...
             </p>
 
-            <div class="inline-flex items-center shrink-0">
-              <button
-                id="theme-toggle-btn"
-                type="button"
-                class="ws-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-r-none border-r-0"
-                aria-label="Toggle color theme"
-              >
-                <span id="theme-toggle-icon"></span>
-                <span id="theme-toggle-text">Dark</span>
-              </button>
-              <a
-                href="/stats"
-                class="ws-btn inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-none border-r-0"
-              >
-                Stats
-              </a>
-              <a
-                href="/admin"
-                class="ws-btn inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-l-none"
-              >
-                Admin
-              </a>
+            <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
+              <nav id="room-switcher" class="inline-flex items-center shrink-0" aria-label="Switch room"></nav>
+              <div class="inline-flex items-center shrink-0">
+                <button
+                  id="theme-toggle-btn"
+                  type="button"
+                  class="ws-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold cursor-pointer rounded-r-none border-r-0"
+                  aria-label="Toggle color theme"
+                >
+                  <span id="theme-toggle-icon"></span>
+                  <span id="theme-toggle-text">Dark</span>
+                </button>
+                <a
+                  id="nav-stats-link"
+                  href="/stats"
+                  class="ws-btn inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-none border-r-0"
+                >
+                  Stats
+                </a>
+                <a
+                  id="nav-admin-link"
+                  href="/admin"
+                  class="ws-btn inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-l-none"
+                >
+                  Admin
+                </a>
+              </div>
             </div>
           </div>
 
@@ -141,7 +150,7 @@
       </main>
 
       <!-- Right Column: Live 3D Printer Camera Feeds -->
-      <aside class="flex flex-col min-h-0 lg:h-full" aria-label="Live camera feeds">
+      <aside id="cameras-aside" class="flex flex-col min-h-0 lg:h-full" aria-label="Live camera feeds">
         <div id="cameras-list" class="grid gap-2 lg:flex-1 lg:min-h-0"></div>
       </aside>
 

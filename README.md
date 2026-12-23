@@ -4,10 +4,10 @@ A self-hosted dashboard and admin panel for the GroundLAB makerspace. It shows w
 
 The project is a small Node.js HTTP server that serves a Vite-built frontend and a JSON API. All runtime settings are stored in a single JSON file and edited through the password-protected admin UI.
 
-- Public dashboard: `/`
-- Admin panel: `/admin`
-- Counter statistics: `/stats`
-- Facial Recognition console: `/facial-recognition` (also available at the legacy `/facer` route)
+- Public dashboard: `/` (Groundlab), `/skylab` (Skylab)
+- Admin panel: `/admin` (Groundlab), `/skylab/admin` (Skylab)
+- Counter statistics: `/stats` (Groundlab), `/skylab/stats` (Skylab)
+- Facial Recognition console: `/facial-recognition` (also available at the legacy `/facer` route; Groundlab only)
 
 ## Features
 
@@ -152,10 +152,13 @@ The loader in `lib/env.js` reads `.env` on startup and re-reads it when the file
 | `ADMIN_PASSWORD` | none | Password for `/admin`. If unset, admin login is disabled (API returns `503`). |
 | `SESSION_SECRET` | random per process | Secret used to sign admin session cookies. Set this in production so sessions survive restarts. |
 | `COOKIE_SECURE` | `auto` | `true`, `false`, or `auto`. `auto` sets `Secure` when the request is HTTPS (direct TLS or `X-Forwarded-Proto: https`). |
-| `DATA_FILE` | `data/groundlab.json` | Path to the runtime configuration file. |
+| `DATA_FILE` | `data/groundlab.json` | Path to the Groundlab runtime configuration file. |
+| `SKYLAB_DATA_FILE` | `data/skylab.json` | Path to the Skylab runtime configuration file. |
 | `ENV_FILE` | `.env` | Custom path to the environment file. |
-| `COUNTER_API_URL` | `http://127.0.0.1:8787` | Base URL of the `groundCounter` API. |
-| `COUNTER_API_KEY` | empty | Sent as `X-API-Key` to `groundCounter` when set. |
+| `COUNTER_API_URL` | `http://127.0.0.1:8787` | Base URL of the Groundlab `groundCounter` API. |
+| `COUNTER_API_KEY` | empty | Sent as `X-API-Key` to Groundlab `groundCounter` when set. |
+| `SKYLAB_COUNTER_API_URL` | empty | Base URL of the Skylab `groundCounter` API. When unset, `/api/skylab/stats/*` returns `503`. |
+| `SKYLAB_COUNTER_API_KEY` | empty | Sent as `X-API-Key` to Skylab `groundCounter` when set. |
 | `FACER_API_URL` | `http://127.0.0.1:8080` | Base URL of the Facial Recognition service. |
 | `FACER_API_KEY` | empty | Sent as `X-API-Key` to the Facial Recognition service when set. |
 
@@ -344,13 +347,15 @@ The server fetches all needed counter data in parallel, computes a 7 × 24 weekd
 
 ### Public endpoints
 
+Groundlab uses `/api/*` and Skylab uses the mirrored `/api/skylab/*` prefix (except `/api/auth/*`, which is shared across both rooms):
+
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/api/status` | Current status, current month calendar, site info, link groups, public cameras, cached printer statuses. |
-| `GET` | `/api/printers` | Fresh printer statuses (triggers a PrusaLink refresh when stale). |
-| `GET` | `/api/calendar` | Current month calendar. Optional `?month=YYYY-MM`. |
-| `GET` | `/api/stats/overview` | Counter overview. Optional `range`, `heatmap`, `tz`. |
-| `GET` | `/api/stats/health` | Counter health. |
+| `GET` | `/api/status`, `/api/skylab/status` | Current status, current month calendar, site info, link groups, public cameras, cached printer statuses. |
+| `GET` | `/api/printers`, `/api/skylab/printers` | Fresh printer statuses (triggers a PrusaLink refresh when stale). |
+| `GET` | `/api/calendar`, `/api/skylab/calendar` | Current month calendar. Optional `?month=YYYY-MM`. |
+| `GET` | `/api/stats/overview`, `/api/skylab/stats/overview` | Counter overview. Optional `range`, `heatmap`, `tz`. |
+| `GET` | `/api/stats/health`, `/api/skylab/stats/health` | Counter health. |
 | `GET` | `/api/auth/me` | `{ authenticated, configured }` for the current session. |
 | `POST` | `/api/auth/login` | Body `{ "password": "..." }`. Sets the session cookie. Rate-limited. |
 | `POST` | `/api/auth/logout` | Clears the session cookie. |
@@ -378,13 +383,15 @@ These are proxied to the Facial Recognition service (`FACER_API_URL`) and accept
 
 ### Admin endpoints (require a valid session)
 
+Groundlab uses `/api/admin/*` and Skylab uses `/api/skylab/admin/*`:
+
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/api/admin/config` | Full config with secrets blanked, plus current status. |
-| `PUT` | `/api/admin/config` | Body `{ "config": {...} }` or the config object. Validates, preserves blank secrets, saves, and refreshes printer connections. |
-| `POST` | `/api/admin/printers/test` | Test PrusaLink or Bambu Lab connectivity without saving. |
-| `POST` | `/api/admin/override` | Body `{ mode: "auto"\|"open"\|"closed", reason, untilEndOfDay }`. |
-| `POST` | `/api/admin/holidays` | Body `{ year }`. Imports Latvian holidays as closed exceptions, skipping dates already covered. |
+| `GET` | `/api/admin/config`, `/api/skylab/admin/config` | Full config with secrets blanked, plus current status. |
+| `PUT` | `/api/admin/config`, `/api/skylab/admin/config` | Body `{ "config": {...} }` or the config object. Validates, preserves blank secrets, saves, and refreshes printer connections. |
+| `POST` | `/api/admin/printers/test`, `/api/skylab/admin/printers/test` | Test PrusaLink or Bambu Lab connectivity without saving. |
+| `POST` | `/api/admin/override`, `/api/skylab/admin/override` | Body `{ mode: "auto"\|"open"\|"closed", reason, untilEndOfDay }`. |
+| `POST` | `/api/admin/holidays`, `/api/skylab/admin/holidays` | Body `{ year }`. Imports Latvian holidays as closed exceptions, skipping dates already covered. |
 
 Example requests:
 
@@ -410,9 +417,9 @@ curl -s -b cookies.txt http://localhost:3000/api/admin/config | jq
 
 | Path | Serves |
 | --- | --- |
-| `/` | `index.html` |
-| `/admin`, `/admin.html` | `admin.html` |
-| `/stats`, `/stats.html` | `stats.html` |
+| `/`, `/skylab` | `index.html` |
+| `/admin`, `/admin.html`, `/skylab/admin` | `admin.html` |
+| `/stats`, `/stats.html`, `/skylab/stats` | `stats.html` |
 | `/facial-recognition`, `/facer` | `facer.html` |
 | `/assets/*` | Built Vite assets, cached immutably |
 | `/go2rtc/*` | Proxied to `http://localhost:3000` in Vite dev only |

@@ -9,6 +9,10 @@
       try {
         var t = localStorage.getItem('groundlab_theme');
         if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        if (location.pathname === '/skylab' || location.pathname.indexOf('/skylab/') === 0) {
+          document.documentElement.setAttribute('data-room', 'skylab');
+          document.title = 'Skylab Admin';
+        }
       } catch (e) {}
     })();
   </script>
@@ -19,24 +23,28 @@
     <!-- Top Navigation Bar -->
     <header class="ws-panel border-t-4 border-t-[var(--accent)] px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-base sm:text-lg font-bold leading-tight">Groundlab · Staff Admin</h1>
+        <h1 id="admin-heading" class="text-base sm:text-lg font-bold leading-tight">Groundlab · Staff Admin</h1>
         <p class="text-xs text-[var(--muted)]">Schedule overrides, holidays, links &amp; camera feeds</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <nav id="room-switcher" class="inline-flex items-center shrink-0" aria-label="Switch room"></nav>
         <a
+          id="admin-back-link"
           href="/"
           class="ws-btn px-2.5 py-1 text-xs font-semibold"
         >
           ← Back to Groundlab
         </a>
         <a
+          id="admin-stats-link"
           href="/stats"
           class="ws-btn px-2.5 py-1 text-xs font-semibold"
         >
           Stats
         </a>
         <a
+          id="admin-facer-link"
           href="/facial-recognition"
           class="ws-btn px-2.5 py-1 text-xs font-semibold"
         >
@@ -182,7 +190,7 @@
         <div class="p-4 flex flex-col gap-2.5">
           <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold cursor-pointer">
             <input id="ann-enabled" type="checkbox" class="w-4 h-4 accent-[var(--accent)]">
-            <span>Show announcement banner on the Groundlab page</span>
+            <span id="ann-enabled-label">Show announcement banner on the Groundlab page</span>
           </label>
           <input
             id="ann-text"
@@ -294,7 +302,7 @@
         <div class="p-4">
           <div class="mb-3 max-w-md">
             <label class="flex flex-col gap-1 text-xs font-semibold text-[var(--muted)]">
-              <span>Lab Name (used in "Groundlab is currently...")</span>
+              <span id="site-name-label">Lab Name (used in "Groundlab is currently...")</span>
               <input id="site-name-input" type="text" maxlength="60" class="ws-input px-2.5 py-1.5 text-sm">
             </label>
           </div>

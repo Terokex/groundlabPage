@@ -1,6 +1,9 @@
 import './styles/theme.css';
 import { initTheme } from './lib/theme.js';
 import { createIconSvg } from './lib/icons.js';
+import { detectRoom, renderRoomSwitcher } from './lib/room.js';
+
+const room = detectRoom();
 
 const DAY_META = [
   { key: 'mon', label: 'Monday' },
@@ -28,6 +31,13 @@ let stateStatus = null;
 let toastTimer = null;
 
 const els = {
+  adminHeading: document.getElementById('admin-heading'),
+  roomSwitcher: document.getElementById('room-switcher'),
+  adminBackLink: document.getElementById('admin-back-link'),
+  adminStatsLink: document.getElementById('admin-stats-link'),
+  adminFacerLink: document.getElementById('admin-facer-link'),
+  annEnabledLabel: document.getElementById('ann-enabled-label'),
+  siteNameLabel: document.getElementById('site-name-label'),
   themeToggle: document.getElementById('admin-theme-toggle'),
   themeIcon: document.getElementById('admin-theme-icon'),
   themeText: document.getElementById('admin-theme-text'),
@@ -474,7 +484,7 @@ async function runPrinterTest(testBtn, testResult, payload, label) {
   testResult.textContent = `Connecting to ${label}...`;
 
   try {
-    const data = await apiJson('/api/admin/printers/test', {
+    const data = await apiJson(`${room.apiBase}/admin/printers/test`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -819,7 +829,7 @@ function renderAllEditors() {
   els.annEnabled.checked = Boolean(stateConfig.announcement.enabled);
   els.annText.value = stateConfig.announcement.text || '';
   els.autoLvHolidays.checked = stateConfig.autoCloseLatvianHolidays !== false;
-  els.siteNameInput.value = stateConfig.site.name || 'Groundlab';
+  els.siteNameInput.value = stateConfig.site.name || room.label;
   renderExceptions();
   renderWeeklyHours();
   renderOffers();
@@ -828,7 +838,7 @@ function renderAllEditors() {
 }
 
 async function loadAdminData() {
-  const data = await apiJson('/api/admin/config');
+  const data = await apiJson(`${room.apiBase}/admin/config`);
   stateConfig = data.config;
   stateStatus = data.status;
 
@@ -863,6 +873,24 @@ function showView(viewName) {
 }
 
 async function bootstrap() {
+  document.title = `${room.label} Admin`;
+  if (els.adminHeading) els.adminHeading.textContent = `${room.label} · Staff Admin`;
+  if (els.adminBackLink) {
+    els.adminBackLink.href = room.dashboardUrl;
+    els.adminBackLink.textContent = `← Back to ${room.label}`;
+  }
+  if (els.adminStatsLink) els.adminStatsLink.href = room.statsUrl;
+  if (els.adminFacerLink && !room.hasFacer) {
+    els.adminFacerLink.classList.add('hidden');
+  }
+  if (els.annEnabledLabel) {
+    els.annEnabledLabel.textContent = `Show announcement banner on the ${room.label} page`;
+  }
+  if (els.siteNameLabel) {
+    els.siteNameLabel.textContent = `Lab Name (used in "${room.label} is currently...")`;
+  }
+  renderRoomSwitcher(els.roomSwitcher, room.id, 'admin');
+
   initTheme(els.themeToggle, (theme) => {
     els.themeIcon.innerHTML = '';
     els.themeIcon.appendChild(createIconSvg(theme === 'dark' ? 'sun' : 'moon', 'w-3.5 h-3.5'));
@@ -914,7 +942,7 @@ document.querySelectorAll('.override-btn').forEach((btn) => {
   btn.addEventListener('click', async () => {
     const mode = btn.getAttribute('data-override-mode');
     try {
-      const data = await apiJson('/api/admin/override', {
+      const data = await apiJson(`${room.apiBase}/admin/override`, {
         method: 'POST',
         body: JSON.stringify({
           mode,
@@ -992,7 +1020,7 @@ els.addExceptionBtn.addEventListener('click', () => {
 els.importHolidaysBtn.addEventListener('click', async () => {
   try {
     const year = Number(els.holidayYear.value);
-    const data = await apiJson('/api/admin/holidays', {
+    const data = await apiJson(`${room.apiBase}/admin/holidays`, {
       method: 'POST',
       body: JSON.stringify({ year }),
     });
@@ -1027,17 +1055,17 @@ els.saveAllBtn.addEventListener('click', async () => {
       text: els.annText.value.trim(),
     };
     stateConfig.autoCloseLatvianHolidays = els.autoLvHolidays.checked;
-    stateConfig.site.name = els.siteNameInput.value.trim() || 'Groundlab';
+    stateConfig.site.name = els.siteNameInput.value.trim() || room.label;
     stateConfig.site.offers = stateConfig.site.offers.map((s) => s.trim()).filter(Boolean);
 
-    const data = await apiJson('/api/admin/config', {
+    const data = await apiJson(`${room.apiBase}/admin/config`, {
       method: 'PUT',
       body: JSON.stringify({ config: stateConfig }),
     });
     stateConfig = data.config;
     stateStatus = data.status;
     renderAllEditors();
-    showToast('All GroundLAB settings saved.');
+    showToast(`All ${room.label} settings saved.`);
   } catch (err) {
     showToast(err.message, true);
   }

@@ -41,6 +41,17 @@
   --printer-error-ink: #991b1b;
 }
 
+[data-room="skylab"] {
+  --bg: #edf1f5;
+  --surface-header: #e2e8f0;
+  --surface-alt: #f4f7fa;
+  --border: #c5ced8;
+  --accent: #3b6ea5;
+  --accent-hover: #2f5b8a;
+  --accent-ink: #ffffff;
+  --accent-tint: #e8f0f8;
+}
+
 [data-theme="dark"] {
   --bg: #161618;
   --surface: #202024;
@@ -80,6 +91,18 @@
   --printer-error-bg: #3b181b;
   --printer-error-border: #8b2b32;
   --printer-error-ink: #fca5a5;
+}
+
+[data-theme="dark"][data-room="skylab"] {
+  --bg: #14181e;
+  --surface: #1c222b;
+  --surface-header: #252d38;
+  --surface-alt: #181d25;
+  --border: #364150;
+  --accent: #6c9ed1;
+  --accent-hover: #82b0de;
+  --accent-ink: #111113;
+  --accent-tint: #1b2a3a;
 }
 
 html,

@@ -13,12 +13,27 @@ function groundlabDevPlugin() {
     name: 'groundlab-dev-middleware',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        if (req.url === '/admin' || req.url === '/admin/') {
+        if (req.url === '/skylab' || req.url === '/skylab/') {
+          req.url = '/index.html';
+          next();
+          return;
+        }
+        if (
+          req.url === '/admin' ||
+          req.url === '/admin/' ||
+          req.url === '/skylab/admin' ||
+          req.url === '/skylab/admin/'
+        ) {
           req.url = '/admin.html';
           next();
           return;
         }
-        if (req.url === '/stats' || req.url === '/stats/') {
+        if (
+          req.url === '/stats' ||
+          req.url === '/stats/' ||
+          req.url === '/skylab/stats' ||
+          req.url === '/skylab/stats/'
+        ) {
           req.url = '/stats.html';
           next();
           return;

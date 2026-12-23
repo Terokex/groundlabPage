@@ -1,6 +1,13 @@
 import './styles/theme.css';
 import { initTheme } from './lib/theme.js';
 import { createIconSvg } from './lib/icons.js';
+import { detectRoom, renderRoomSwitcher } from './lib/room.js';
+
+const room = detectRoom();
+const TWO_COL_CLASSES = [
+  'lg:grid-cols-[minmax(0,1fr)_minmax(320px,32vw)]',
+  'xl:grid-cols-[minmax(0,1fr)_minmax(380px,480px)]',
+];
 
 let currentData = null;
 let currentCalendar = null;
@@ -12,6 +19,11 @@ let currentPrinterStatuses = {};
 const cameraCardRefs = new Map();
 
 const els = {
+  dashboardLayoutGrid: document.getElementById('dashboard-layout-grid'),
+  camerasAside: document.getElementById('cameras-aside'),
+  roomSwitcher: document.getElementById('room-switcher'),
+  navStatsLink: document.getElementById('nav-stats-link'),
+  navAdminLink: document.getElementById('nav-admin-link'),
   statusBanner: document.getElementById('status-banner'),
   statusPrefix: document.getElementById('status-prefix'),
   statusHeadline: document.getElementById('status-headline'),
@@ -67,7 +79,7 @@ function reloadIframe(iframe, baseSrc) {
 }
 
 function renderStatus(status, site) {
-  const labName = (site && site.name) || 'Groundlab';
+  const labName = (site && site.name) || room.label;
   const state = status.state || (status.isOpen ? 'open' : 'closed');
   const stateWord =
     state === 'open' ? 'OPEN' : state === 'tentative' ? 'MAY BE OPEN' : 'CLOSED';
@@ -348,7 +360,7 @@ function stepMonthKey(monthKey, delta) {
 async function loadMonth(monthKey) {
   try {
     const query = monthKey ? `?month=${encodeURIComponent(monthKey)}` : '';
-    const res = await fetch(`/api/calendar${query}`, { cache: 'no-store' });
+    const res = await fetch(`${room.apiBase}/calendar${query}`, { cache: 'no-store' });
     if (!res.ok) {
       els.calendarSelectedDetail.textContent =
         'Could not load calendar — check that the backend server is up to date.';
@@ -520,6 +532,17 @@ function renderCamerasIfChanged(cameras) {
   const safeCameras = Array.isArray(cameras)
     ? cameras.filter((cam) => cam && isSafeUrl(cam.src))
     : [];
+
+  if (els.camerasAside && els.dashboardLayoutGrid) {
+    if (safeCameras.length === 0) {
+      els.camerasAside.classList.add('hidden');
+      els.dashboardLayoutGrid.classList.remove(...TWO_COL_CLASSES);
+    } else {
+      els.camerasAside.classList.remove('hidden');
+      els.dashboardLayoutGrid.classList.add(...TWO_COL_CLASSES);
+    }
+  }
+
   const signature = JSON.stringify(
     safeCameras.map((cam) => ({ id: cam.id || '', name: cam.name || '', src: cam.src || '' }))
   );
@@ -636,7 +659,7 @@ function closeCameraModal() {
 
 async function fetchPrinterStatuses() {
   try {
-    const res = await fetch('/api/printers', { cache: 'no-store' });
+    const res = await fetch(`${room.apiBase}/printers`, { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
     if (data && data.printers) {
@@ -649,7 +672,7 @@ async function fetchPrinterStatuses() {
 
 async function fetchAndRender() {
   try {
-    const res = await fetch('/api/status', { cache: 'no-store' });
+    const res = await fetch(`${room.apiBase}/status`, { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
     currentData = data;
@@ -673,6 +696,13 @@ async function fetchAndRender() {
 }
 
 function setupUi() {
+  document.title = room.label;
+  els.statusPrefix.textContent = `${room.label} is currently...`;
+  if (els.navStatsLink) els.navStatsLink.href = room.statsUrl;
+  if (els.navAdminLink) els.navAdminLink.href = room.adminUrl;
+  if (els.linksContainer) els.linksContainer.setAttribute('aria-label', `${room.label} links`);
+  renderRoomSwitcher(els.roomSwitcher, room.id, 'dashboard');
+
   initTheme(els.themeToggleBtn, (theme) => {
     els.themeToggleIcon.innerHTML = '';
     els.themeToggleIcon.appendChild(
